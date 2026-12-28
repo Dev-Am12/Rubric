@@ -105,7 +105,7 @@ docker compose up
 3. The portal is immediately available at `http://localhost:8080`.
 
 #### Deterministic Evaluation Credentials:
-`seed_fixtures` prints pre-configured bearer tokens matching `.dogfood.toml`:
+`seed_fixtures` prints pre-configured bearer tokens matching `hackathon-deliverables/.dogfood.toml`:
 
 ```text
 seeded. test logins:
@@ -128,7 +128,7 @@ Then sign in at `http://localhost:8080/login` and open `/organizer`. Judges join
 In a separate terminal (with Python 3 standard library only):
 
 ```bash
-python run.py .dogfood.toml
+python hackathon-deliverables/run.py hackathon-deliverables/.dogfood.toml --fixtures fixtures.json
 ```
 
 Expected output:
@@ -207,15 +207,15 @@ flowchart TD
 
 | Tier | Area | Implementation Status | Evidence / Verification Method |
 |---|---|---|---|
-| **T1** | **Core Portal** | **Fully Implemented** | Machine-verified by `run.py` (`gallery is public`, `project from fixtures shown`, `closed event refuses submissions`). |
+| **T1** | **Core Portal** | **Fully Implemented** | Machine-verified by `hackathon-deliverables/run.py` (`gallery is public`, `project from fixtures shown`, `closed event refuses submissions`). |
 | **T1** | **Events & Teams** | **Fully Implemented** | Multi-event management, the single-current-event constraint, event, track and prize configuration, judge invitations and team invite links, verified by `tests/test_g5_step7.py` and `tests/test_g5_step8.py`. |
-| **T2** | **Judging Engine** | **Fully Implemented** | Machine-verified by `run.py` (`judge sees own scores`, `judge cannot see peer scores`, `participant blocked`, `csv export works`). |
+| **T2** | **Judging Engine** | **Fully Implemented** | Machine-verified by `hackathon-deliverables/run.py` (`judge sees own scores`, `judge cannot see peer scores`, `participant blocked`, `csv export works`). |
 | **T2** | **Normalization** | **Fully Implemented** | Empirical-Bayes shrinkage, constant-judge handling, graph Laplacian connectivity analysis, and 100-seed synthetic sweep verified by `tests/test_docs_consistency.py`. |
 | **T3** | **Public Voting** | **Substantially Implemented** | OPEN and AUTH access modes, voter budgets, withdrawal, per-voter deterministic shuffle, live result gating, and comment moderation verified by `tests/test_g6_voting.py` and `tests/test_p3_step3_2b.py`. |
 | **T4** | **Stretch Features** | **Incomplete / Not Claimed** | We ship a small JSON and CSV surface (judge scores, ballot submission, organizer progress, audit log and chain verification, voting summary, comment flagging, CSV export), but **no** webhooks, certificates, embeddable widgets, or published OpenAPI schemas. |
 
 > [!IMPORTANT]
-> The official acceptance checker (`run.py`) machine-verifies **T1 and T2 only**. Passing `run.py` does not prove T3 or T4.
+> The official acceptance checker (`hackathon-deliverables/run.py`) machine-verifies **T1 and T2 only**. Passing `hackathon-deliverables/run.py` does not prove T3 or T4.
 
 ---
 
@@ -275,9 +275,9 @@ flowchart TB
 - **`voting`**: Secret pseudonymous voting, per-voter budgets, append-only `VoteAttempt` log, and flag-and-hide comment moderation.
 - **`audit`**: SHA-256 chained transaction logging with PostgreSQL trigger-enforced immutability.
 - **`importer`**: Management commands for idempotent data loading (`seed_fixtures`).
-- **`api`**: JSON and CSV endpoints fulfilling the `.dogfood.toml` specification.
+- **`api`**: JSON and CSV endpoints fulfilling the `hackathon-deliverables/.dogfood.toml` specification.
 
-*Note on URLconf:* There are **47 actual `path()` declarations** in `src/rubric/urls.py`. The `peer_scores` entry in `.dogfood.toml` (`/api/judge/scores?judge=jdg_07`) is a query-parameterized variant of `judge_scores`, not a separate route.
+*Note on URLconf:* There are **47 actual `path()` declarations** in `src/rubric/urls.py`. The `peer_scores` entry in `hackathon-deliverables/.dogfood.toml` (`/api/judge/scores?judge=jdg_07`) is a query-parameterized variant of `judge_scores`, not a separate route.
 
 ---
 
@@ -491,15 +491,15 @@ python src/manage.py test tests --settings=rubric.settings_test
 #### Actual Observed Test Results:
 - **SQLite (in-memory):** **271 tests** run on the final code, **270 passed, 1 skipped** (the PostgreSQL-only trigger-immutability test), **0 failures, 0 errors**.
 - **PostgreSQL:** the same suite runs in the `test-postgres` CI job, which passed on the evaluated commit `777bbb5`; there the trigger-immutability test is not skipped.
-- **Official Acceptance Checker:** **7/7 PASS** (`claimed T1 T2, verified T1 T2`), committed as `acceptance-report.txt`.
+- **Official Acceptance Checker:** **7/7 PASS** (`claimed T1 T2, verified T1 T2`), committed as `hackathon-deliverables/acceptance-report.txt`.
 
 ### Automated vs. Human Verification
 
 | Feature / Invariant | Verified By | Nature of Proof |
 |---|---|---|
-| **T1: Public gallery & submission rules** | `run.py` & Django Tests | Automated HTTP assertions |
-| **T2: Judge score & peer isolation** | `run.py` & Django Tests | Automated HTTP role checks |
-| **T2: CSV Export** | `run.py` & Django Tests | Header & MIME type validation |
+| **T1: Public gallery & submission rules** | `hackathon-deliverables/run.py` & Django Tests | Automated HTTP assertions |
+| **T2: Judge score & peer isolation** | `hackathon-deliverables/run.py` & Django Tests | Automated HTTP role checks |
+| **T2: CSV Export** | `hackathon-deliverables/run.py` & Django Tests | Header & MIME type validation |
 | **T2: Normalization mathematics** | `tests/test_docs_consistency.py` | Exact float & string matching |
 | **Route Authorization Matrix** | `tests/test_auth_policy.py` | Full URLconf traversal vs. YAML |
 | **No Dangling Internal References** | `tests/test_no_dangling_refs.py` | Static code & markdown scanner |
@@ -510,7 +510,7 @@ python src/manage.py test tests --settings=rubric.settings_test
 
 ## 12. Submission Acceptance (`.dogfood.toml`)
 
-Rubric ships with `.dogfood.toml` configured for the official DogFood 2026 checker:
+Rubric ships with `hackathon-deliverables/.dogfood.toml` configured for the official DogFood 2026 checker:
 
 ```toml
 [portal]
@@ -547,8 +547,16 @@ Rubric/
 ├── docker-compose.yml             # Web + PostgreSQL 16 composition
 ├── entrypoint.sh                  # Migration, fixture seeding, and gunicorn startup
 ├── fixtures.json                  # DogFood 2026 official fixture dataset
-├── run.py                         # Official acceptance checker
-├── .dogfood.toml                  # Acceptance checker configuration
+├── hackathon-deliverables/        # Frozen DOGFOOD 2026 snapshot (not maintained)
+│   ├── README.md                  # Snapshot summary and tag references
+│   ├── README-DOGFOOD.md          # Original submission README (unchanged copy)
+│   ├── ARCHITECTURE.md            # Unchanged copy of submission architecture doc
+│   ├── DATA-MODEL.md              # Unchanged copy of submission data-model doc
+│   ├── JUDGING.md                 # Unchanged copy of submission judging doc
+│   ├── DECISIONS.md               # Unchanged copy of submission ADRs
+│   ├── run.py                     # Official acceptance checker
+│   ├── .dogfood.toml              # Acceptance checker configuration
+│   └── acceptance-report.txt      # Committed acceptance report
 ├── requirements.txt               # Pinned dependencies (Django 5.2, psycopg3, numpy, whitenoise)
 ├── ARCHITECTURE.md                # System design & layering documentation
 ├── DATA-MODEL.md                  # Schema definitions & database constraints
@@ -566,7 +574,7 @@ Rubric/
     ├── judging/                   # Rubric configuration, ballots, and scoring views
     ├── voting/                    # Secret voting, budgets, and comment moderation
     ├── audit/                     # Cryptographic append-only hash chain & triggers
-    ├── api/                       # JSON & CSV endpoints matching .dogfood.toml
+    ├── api/                       # JSON & CSV endpoints matching hackathon-deliverables/.dogfood.toml
     ├── services/                  # Business logic boundary
     ├── static/                    # Custom CSS & vendored HTMX (no build tools)
     └── templates/                 # Server-rendered HTML templates

@@ -15,7 +15,7 @@
 # itself can catch undeclared routes.
 
 # -----------------------------------------------------------------------
-# P-11 routes (.dogfood.toml)
+# P-11 routes (hackathon-deliverables/.dogfood.toml)
 # Exact paths registered from day one. Full authorization and business logic wired.
 # -----------------------------------------------------------------------
 gallery:

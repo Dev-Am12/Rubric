@@ -35,22 +35,22 @@ jobs:
           test -s "$js_body"
 
       - name: Run acceptance checker
-        run: python3 run.py .dogfood.toml > acceptance-report.txt
+        run: python3 hackathon-deliverables/run.py hackathon-deliverables/.dogfood.toml --fixtures fixtures.json > hackathon-deliverables/acceptance-report.txt
 
       - name: Display acceptance report
-        run: cat acceptance-report.txt
+        run: cat hackathon-deliverables/acceptance-report.txt
 
       - name: Fail on any T1 FAIL (V10 tier-gating)
-        run: '! grep -qE "^T1.*FAIL" acceptance-report.txt'
+        run: '! grep -qE "^T1.*FAIL" hackathon-deliverables/acceptance-report.txt'
 
       - name: Overclaim guard (fail if claimed tier not verified)
-        run: '! grep -q "note: claimed but not verified:" acceptance-report.txt'
+        run: '! grep -q "note: claimed but not verified:" hackathon-deliverables/acceptance-report.txt'
 
       - name: Upload acceptance report
         uses: actions/upload-artifact@v4
         with:
           name: acceptance-report
-          path: acceptance-report.txt
+          path: hackathon-deliverables/acceptance-report.txt
 
   test-postgres:
     runs-on: ubuntu-latest
@@ -177,7 +177,7 @@ jobs:
           test "$drop_count" -gt 0 || { echo 'CONTROL FAILED: no packet hit the egress DROP rule'; exit 1; }
           echo "Egress control passed: public TCP connection failed and DROP counter is $drop_count"
           timeout 60 sh -c 'until curl -fsS -o /dev/null http://localhost:8080/; do sleep 2; done'
-          python3 run.py .dogfood.toml > offline-report.txt
+          python3 hackathon-deliverables/run.py hackathon-deliverables/.dogfood.toml --fixtures fixtures.json > offline-report.txt
           cat offline-report.txt
           diff -u online-report/acceptance-report.txt offline-report.txt
           echo 'Offline report diff is empty'
