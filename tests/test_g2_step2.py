@@ -8,6 +8,7 @@ Tests for G2 Step 2:
   6. /my/submissions shows participant's own team projects and duplicate-flag banner for tm_07
   7. Gallery HTMX/search filtering by q and track
 """
+from unittest.mock import patch
 
 import json
 from datetime import timedelta
@@ -120,7 +121,8 @@ class FixtureProjectShownInGalleryTest(TestCase):
     def setUpClass(cls):
         super().setUpClass()
         # Seed the full fixture data into test database
-        call_command('seed_fixtures')
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures')
 
     def test_fixture_projects_appear_in_gallery(self):
         """A real fixture project title appears in the gallery response body."""
@@ -334,7 +336,8 @@ class MySubmissionsViewTest(TestCase):
     """
 
     def setUp(self):
-        call_command('seed_fixtures')
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures')
         self.client = Client()
         self.token = 'rubric_seed_participant_tok_3f4e5d6c7b8a'
 

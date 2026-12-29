@@ -125,7 +125,17 @@ def logout(raw_token):
 
 
 def get_client_ip(request) -> str:
-    """Extract client IP from request. Uses REMOTE_ADDR directly."""
+    """Extract client IP from request.
+
+    In production mode (assuming one reverse proxy of our own), use the last
+    entry of X-Forwarded-For when present. Otherwise use REMOTE_ADDR directly.
+    """
+    if getattr(settings, "RUBRIC_PRODUCTION", False):
+        xff = request.META.get("HTTP_X_FORWARDED_FOR", "") or ""
+        if xff:
+            last = xff.split(",")[-1].strip()
+            if last:
+                return last
     return request.META.get("REMOTE_ADDR", "") or ""
 
 

@@ -105,7 +105,7 @@ docker compose up
 3. The portal is immediately available at `http://localhost:8080`.
 
 #### Deterministic Evaluation Credentials:
-`seed_fixtures` prints pre-configured bearer tokens matching `hackathon-deliverables/.dogfood.toml`:
+Demo bearer tokens are disabled by default (`RUBRIC_SEED_DEMO_LOGINS=false`). Start with `RUBRIC_SEED_DEMO_LOGINS=true` (when `RUBRIC_PRODUCTION` is not `true`) to have `seed_fixtures` print pre-configured bearer tokens matching `hackathon-deliverables/.dogfood.toml`:
 
 ```text
 seeded. test logins:
@@ -627,7 +627,7 @@ To run an event using Rubric:
 - **Single Active Event:** The portal serves one "current" event at a time. Concurrent multi-tenancy is not supported.
 - **Voting Modes:** Supports `OPEN` (IP-based) and `AUTH` (account-based). Email-gated magic links are omitted to maintain offline isolation.
 - **Audit Trust Boundary:** Immutability is enforced against application users and PostgreSQL write queries via triggers. A database superuser can modify underlying storage.
-- **Production Demo Flag:** Development builds print demo tokens. Production deployments must set `RUBRIC_SEED_DEMO_LOGINS=false`.
+- **Production & Demo Flags:** `RUBRIC_SEED_DEMO_LOGINS` defaults to `false`. Set `RUBRIC_PRODUCTION=true` behind a single HTTPS reverse proxy with a unique non-dev `DJANGO_SECRET_KEY`; it refuses dev/unset secrets, forces `DEBUG` and demo logins off, enables secure session and CSRF cookies, trusts `X-Forwarded-Proto`, and reads client IP from the last `X-Forwarded-For` entry.
 - **Database Concurrency:** SQLite in-memory locks do not provide cross-process serialization. PostgreSQL is mandatory for production deployments.
 - **Cosmetic:** the organizer dashboard's voting-integrity card prints outcome names without separators (for example `Rejectedratelimit`). The counts shown are correct.
 

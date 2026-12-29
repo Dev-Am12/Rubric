@@ -104,7 +104,7 @@ def _fingerprint(actor, event, *, ip=None, user_agent=None, fingerprint=None):
             raise PermissionDenied
         identity = str(actor.user.pk)
     else:
-        # OPEN identity uses only REMOTE_ADDR; X-Forwarded-For is untrusted. NAT co-tenants share a ballot.
+        # OPEN identity uses the shared client IP helper (REMOTE_ADDR, or last X-Forwarded-For in production).
         identity = str(ip or '')
 
     return _pseudonym(event, _mode(event), identity)

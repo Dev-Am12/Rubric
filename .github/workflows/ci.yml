@@ -7,6 +7,8 @@ on:
 jobs:
   clean-room:
     runs-on: ubuntu-latest
+    env:
+      RUBRIC_SEED_DEMO_LOGINS: "true"
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -35,22 +37,22 @@ jobs:
           test -s "$js_body"
 
       - name: Run acceptance checker
-        run: python3 hackathon-deliverables/run.py hackathon-deliverables/.dogfood.toml --fixtures fixtures.json > hackathon-deliverables/acceptance-report.txt
+        run: python3 hackathon-deliverables/run.py hackathon-deliverables/.dogfood.toml --fixtures fixtures.json > acceptance-report.txt
 
       - name: Display acceptance report
-        run: cat hackathon-deliverables/acceptance-report.txt
+        run: cat acceptance-report.txt
 
       - name: Fail on any T1 FAIL (V10 tier-gating)
-        run: '! grep -qE "^T1.*FAIL" hackathon-deliverables/acceptance-report.txt'
+        run: '! grep -qE "^T1.*FAIL" acceptance-report.txt'
 
       - name: Overclaim guard (fail if claimed tier not verified)
-        run: '! grep -q "note: claimed but not verified:" hackathon-deliverables/acceptance-report.txt'
+        run: '! grep -q "note: claimed but not verified:" acceptance-report.txt'
 
       - name: Upload acceptance report
         uses: actions/upload-artifact@v4
         with:
           name: acceptance-report
-          path: hackathon-deliverables/acceptance-report.txt
+          path: acceptance-report.txt
 
   test-postgres:
     runs-on: ubuntu-latest
@@ -107,6 +109,8 @@ jobs:
   offline-check:
     runs-on: ubuntu-latest
     needs: clean-room
+    env:
+      RUBRIC_SEED_DEMO_LOGINS: "true"
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

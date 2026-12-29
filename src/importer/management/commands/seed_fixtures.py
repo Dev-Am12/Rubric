@@ -81,8 +81,12 @@ class Command(BaseCommand):
         )
 
     def _seed_demo_logins_enabled(self):
-        val = os.environ.get('RUBRIC_SEED_DEMO_LOGINS', 'true').strip().lower()
-        return val in ('1', 'true', 'yes', 'on')
+        if getattr(settings, 'RUBRIC_PRODUCTION', False):
+            return False
+        val = os.environ.get('RUBRIC_SEED_DEMO_LOGINS')
+        if val is not None:
+            return val.strip().lower() in ('1', 'true', 'yes', 'on')
+        return bool(getattr(settings, 'RUBRIC_SEED_DEMO_LOGINS', False))
 
     def handle(self, *args, **options):
         fixture_path = find_fixtures_file(options.get('fixtures'))

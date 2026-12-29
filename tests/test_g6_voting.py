@@ -1,3 +1,4 @@
+from unittest.mock import patch
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
@@ -32,7 +33,8 @@ TOKENS = {
 class VotingFixtureTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command('seed_fixtures', stdout=StringIO())
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures', stdout=StringIO())
         cls.event = Event.objects.get(external_id='evt_01')
         cls.project = Project.objects.get(external_id='prj_41')
         cls.organizer = Actor(User.objects.get(email='organizer@rubric.local'), cls.event)

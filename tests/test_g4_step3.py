@@ -5,6 +5,7 @@ Tests for G4 Step 3:
 - /organizer/normalization: Trigger run, raw/normalized/rank-change table (Normalization Proof artifact).
 - Real /api/export.csv: Organizer-only auth (401/403 for anon/participant), real per-project CSV data with flags.
 """
+from unittest.mock import patch
 
 import csv
 import io
@@ -22,7 +23,8 @@ from submissions.models import Project
 class OrganizerDashboardAndExportTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command('seed_fixtures', stdout=io.StringIO())
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures', stdout=io.StringIO())
         cls.event = Event.objects.get(external_id='evt_01')
 
         cls.organizer_user = User.objects.get(email='organizer@rubric.local')

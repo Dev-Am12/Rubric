@@ -13,6 +13,7 @@ Coverage:
   6. /organizer/progress — minimal view returning raw progress numbers, organizer-only.
   7. Authz & unassigned judge — judge_unassigned gets 403 on an assignment not theirs.
 """
+from unittest.mock import patch
 
 from io import StringIO
 from django.core.management import call_command
@@ -32,7 +33,8 @@ from teams.models import Team
 class G3Step2JudgeUITests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command('seed_fixtures', stdout=StringIO())
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures', stdout=StringIO())
 
         cls.event = Event.objects.get(external_id='evt_01')
         cls.organizer_user = User.objects.get(email='organizer@rubric.local')

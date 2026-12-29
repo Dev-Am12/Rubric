@@ -445,12 +445,14 @@ class FixtureImportIdempotencyTest(TestCase):
         """Run the seed_fixtures management command."""
         from django.core.management import call_command
         from io import StringIO
+        from unittest.mock import patch
         out = StringIO()
-        call_command(
-            'seed_fixtures',
-            fixtures=str(self.fixtures_path),
-            stdout=out,
-        )
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command(
+                'seed_fixtures',
+                fixtures=str(self.fixtures_path),
+                stdout=out,
+            )
         return out.getvalue()
 
     def test_import_counts(self):
