@@ -860,6 +860,9 @@ def publish_run(actor, run_id):
 
     require_event_role(actor, run_record.event, EventRole.ORGANIZER)
 
+    if not run_record.scores.filter(rank__isnull=False).exists():
+        raise ValueError("Cannot publish a normalization run with no ranked projects.")
+
     previous_published = list(
         NormalizationRun.objects.select_for_update()
         .filter(event=run_record.event, published_at__isnull=False)

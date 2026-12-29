@@ -316,7 +316,9 @@ def organizer_normalization_publish_view(request, run_id):
     try:
         norm_services.publish_run(request.actor, run_id)
     except ValueError as exc:
-        raise Http404(str(exc))
+        if 'does not exist' in str(exc):
+            raise Http404(str(exc))
+        return HttpResponse(str(exc), status=400, content_type='text/plain; charset=utf-8')
     return redirect('organizer_normalization')
 
 

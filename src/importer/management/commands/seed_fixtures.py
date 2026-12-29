@@ -26,7 +26,7 @@ from django.utils.dateparse import parse_datetime
 from django.utils.text import slugify
 
 from accounts.models import (
-    AuthToken, EventMembership, EventRole, JudgeTrackEligibility, User,
+    AuthToken, DEMO_SEED_TOKENS, EventMembership, EventRole, JudgeTrackEligibility, User,
 )
 from events.models import Event, Track
 from submissions.models import Project, ProjectStatus
@@ -35,12 +35,7 @@ from judging.models import Rubric, RubricCriterion, JudgeAssignment, AssignmentS
 
 logger = logging.getLogger('importer.seed_fixtures')
 
-SEED_TOKENS = {
-    'organizer': 'rubric_seed_organizer_tok_9f8e7d6c5b4a',
-    'judge_a': 'rubric_seed_judge_a_tok_1a2b3c4d5e6f',
-    'judge_b': 'rubric_seed_judge_b_tok_7a8b9c0d1e2f',
-    'participant': 'rubric_seed_participant_tok_3f4e5d6c7b8a',
-}
+SEED_TOKENS = DEMO_SEED_TOKENS
 
 
 def find_fixtures_file(explicit_path=None):
@@ -79,6 +74,11 @@ class Command(BaseCommand):
             action='store_true',
             help="Safe to re-run without duplicating anything (default behavior)",
         )
+        parser.add_argument(
+            '--on-boot',
+            action='store_true',
+            help="Skip seeding when RUBRIC_PRODUCTION=true or when any event already exists.",
+        )
 
     def _seed_demo_logins_enabled(self):
         if getattr(settings, 'RUBRIC_PRODUCTION', False):
@@ -89,6 +89,14 @@ class Command(BaseCommand):
         return bool(getattr(settings, 'RUBRIC_SEED_DEMO_LOGINS', False))
 
     def handle(self, *args, **options):
+        if options.get('on_boot'):
+            if getattr(settings, 'RUBRIC_PRODUCTION', False):
+                self.stdout.write("Skipping seed_fixtures --on-boot (RUBRIC_PRODUCTION=true).")
+                return
+            if Event.objects.exists():
+                self.stdout.write("Skipping seed_fixtures --on-boot (an event already exists).")
+                return
+
         fixture_path = find_fixtures_file(options.get('fixtures'))
         with open(fixture_path, 'r', encoding='utf-8') as f:
             data = json.load(f)

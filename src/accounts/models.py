@@ -43,6 +43,14 @@ class User(AbstractBaseUser):
         return self.display_name or self.email
 
 
+DEMO_SEED_TOKENS = {
+    'organizer': 'rubric_seed_organizer_tok_9f8e7d6c5b4a',
+    'judge_a': 'rubric_seed_judge_a_tok_1a2b3c4d5e6f',
+    'judge_b': 'rubric_seed_judge_b_tok_7a8b9c0d1e2f',
+    'participant': 'rubric_seed_participant_tok_3f4e5d6c7b8a',
+}
+
+
 class AuthToken(models.Model):
     token_hash = models.CharField(max_length=64, unique=True, db_index=True)
     user = models.ForeignKey(

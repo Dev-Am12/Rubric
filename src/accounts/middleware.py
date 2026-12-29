@@ -22,13 +22,16 @@ CSRF handling (G2):
 
 import json
 
+from django.conf import settings
 from django.http import JsonResponse
 from django.utils import timezone
 
 from accounts.actors import Actor, AnonymousActor, PermissionDenied
-from accounts.models import AuthToken, EventMembership
+from accounts.models import AuthToken, DEMO_SEED_TOKENS, EventMembership
 from events.models import Event
 from events.services import current_event
+
+DEMO_TOKEN_HASHES = frozenset(AuthToken.hash_token(tok) for tok in DEMO_SEED_TOKENS.values())
 
 
 class AuthMiddleware:
@@ -88,6 +91,8 @@ class AuthMiddleware:
             return AnonymousActor(), None
 
         token_hash = AuthToken.hash_token(raw_token)
+        if getattr(settings, 'RUBRIC_PRODUCTION', False) and token_hash in DEMO_TOKEN_HASHES:
+            return AnonymousActor(), None
         try:
             auth_token = AuthToken.objects.select_related('user').get(
                 token_hash=token_hash,
