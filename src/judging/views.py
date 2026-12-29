@@ -99,17 +99,22 @@ def ballot_view(request, assignment_id):
     """
     assignment = judging_services.get_assignment_for_judge(request.actor, assignment_id)
 
+    error_message = None
     if request.method == 'POST':
         scores = _extract_scores_from_post(request.POST)
         comment = request.POST.get('comment', '').strip()
-        judging_services.submit_ballot(request.actor, assignment.pk, scores, comment=comment)
-
-        next_pending = judging_services.get_next_pending_assignment(
-            request.actor, current_assignment_id=assignment.pk,
-        )
-        if next_pending:
-            return redirect('judge_ballot', assignment_id=next_pending.pk)
-        return redirect('judge_queue')
+        try:
+            judging_services.submit_ballot(request.actor, assignment.pk, scores, comment=comment)
+        except ValueError as exc:
+            error_message = str(exc)
+            assignment = judging_services.get_assignment_for_judge(request.actor, assignment_id)
+        else:
+            next_pending = judging_services.get_next_pending_assignment(
+                request.actor, current_assignment_id=assignment.pk,
+            )
+            if next_pending:
+                return redirect('judge_ballot', assignment_id=next_pending.pk)
+            return redirect('judge_queue')
 
     # GET request: load ballot and rubric criteria
     ballot = getattr(assignment, 'ballot', None)
@@ -165,8 +170,10 @@ def ballot_view(request, assignment_id):
         'current_index': current_index,
         'prev_assignment': prev_assignment,
         'next_assignment': next_assignment,
+        'error_message': error_message,
     }
-    return render(request, 'judging/ballot.html', context)
+    status_code = 400 if error_message else 200
+    return render(request, 'judging/ballot.html', context, status=status_code)
 
 
 @require_POST

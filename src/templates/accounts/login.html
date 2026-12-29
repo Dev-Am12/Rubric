@@ -14,6 +14,10 @@
       </p>
     </div>
 
+    {% if request.GET.reset %}
+      <div class="banner banner-success" role="status">Your password has been reset. Sign in with your new password.</div>
+    {% endif %}
+
     {% if request.GET.voting_required %}
       <div class="banner banner-warning" role="status">This event requires a signed-in voter. Sign in to continue to the ballot.</div>
     {% endif %}

@@ -841,3 +841,117 @@ def compute_judge_calibration_evidence(run_record):
         'reduction_pct': reduction_pct,
     }
 
+
+@transaction.atomic
+def publish_run(actor, run_id):
+    """Publish a normalization run for its event (organizer-only).
+
+    Unpublishes any previously published run for the same event in the same
+    transaction so at most one run per event is ever published.
+    """
+    from accounts.actors import require_event_role
+    from accounts.models import EventRole
+    from services import audit
+
+    try:
+        run_record = NormalizationRun.objects.select_for_update().select_related('event').get(pk=run_id)
+    except NormalizationRun.DoesNotExist:
+        raise ValueError(f"Normalization run {run_id} does not exist.")
+
+    require_event_role(actor, run_record.event, EventRole.ORGANIZER)
+
+    previous_published = list(
+        NormalizationRun.objects.select_for_update()
+        .filter(event=run_record.event, published_at__isnull=False)
+        .exclude(pk=run_record.pk)
+    )
+    for prev in previous_published:
+        prev.published_at = None
+        prev.save(update_fields=['published_at'])
+
+    run_record.published_at = timezone.now()
+    run_record.save(update_fields=['published_at'])
+
+    audit.record(
+        actor=actor,
+        action='normalization.publish',
+        target=run_record,
+        payload={
+            'event_id': run_record.event_id,
+            'event_slug': run_record.event.slug,
+            'run_id': run_record.pk,
+            'published_at': run_record.published_at.isoformat(),
+            'replaced_run_ids': [p.pk for p in previous_published],
+        },
+    )
+    return run_record
+
+
+@transaction.atomic
+def unpublish_run(actor, run_id):
+    """Unpublish a normalization run for its event (organizer-only)."""
+    from accounts.actors import require_event_role
+    from accounts.models import EventRole
+    from services import audit
+
+    try:
+        run_record = NormalizationRun.objects.select_for_update().select_related('event').get(pk=run_id)
+    except NormalizationRun.DoesNotExist:
+        raise ValueError(f"Normalization run {run_id} does not exist.")
+
+    require_event_role(actor, run_record.event, EventRole.ORGANIZER)
+
+    was_published_at = run_record.published_at
+    if was_published_at is not None:
+        run_record.published_at = None
+        run_record.save(update_fields=['published_at'])
+        audit.record(
+            actor=actor,
+            action='normalization.unpublish',
+            target=run_record,
+            payload={
+                'event_id': run_record.event_id,
+                'event_slug': run_record.event.slug,
+                'run_id': run_record.pk,
+                'previously_published_at': was_published_at.isoformat(),
+            },
+        )
+    return run_record
+
+
+def get_published_standings(event_slug):
+    """Return public standings data for an event's currently published normalization run.
+
+    Exposes only rank, project title, team name, raw average, and adjusted score.
+    Never exposes judge names, per-judge scores, or comments.
+    """
+    from events.models import Event
+
+    event = Event.objects.get(slug=event_slug)
+    published_run = (
+        NormalizationRun.objects.filter(event=event, published_at__isnull=False)
+        .order_by('-published_at', '-id')
+        .first()
+    )
+    if published_run is None:
+        return {'event': event, 'published_run': None, 'rows': []}
+
+    score_rows = (
+        published_run.scores
+        .filter(rank__isnull=False)
+        .select_related('project', 'project__team')
+        .order_by('rank', 'project__title', 'project_id')
+    )
+    rows = [
+        {
+            'rank': row.rank,
+            'project_id': row.project_id,
+            'project_title': row.project.title,
+            'team_name': row.project.team.name if row.project.team else '',
+            'raw_mean': row.raw_mean,
+            'normalized_mean': row.normalized_mean,
+        }
+        for row in score_rows
+    ]
+    return {'event': event, 'published_run': published_run, 'rows': rows}
+

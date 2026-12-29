@@ -35,8 +35,43 @@
       <a href="/api/export.csv" class="btn btn-primary" id="btn-export-final-csv" style="font-size: 0.875rem;">
         Export CSV ▾
       </a>
+      <a href="{% url 'public_standings' event_slug=event.slug %}" class="btn btn-secondary" id="btn-view-standings" style="font-size: 0.875rem;">
+        Public Standings
+      </a>
+      {% if latest_run.published_at %}
+        <form method="post" action="{% url 'organizer_normalization_unpublish' run_id=latest_run.pk %}" style="margin: 0;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary" id="btn-unpublish-run" style="font-size: 0.875rem;">
+            Unpublish Run #{{ latest_run.pk }}
+          </button>
+        </form>
+      {% else %}
+        <form method="post" action="{% url 'organizer_normalization_publish' run_id=latest_run.pk %}" style="margin: 0;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary" id="btn-publish-run" style="font-size: 0.875rem;">
+            Publish Run #{{ latest_run.pk }}
+          </button>
+        </form>
+      {% endif %}
     </div>
   </div>
+
+  {% if published_run %}
+    <div class="card" style="margin-bottom: var(--space-lg); padding: var(--space-sm) var(--space-md);">
+      Published: <strong>Run #{{ published_run.pk }}</strong> ({{ published_run.published_at|date:"Y-m-d H:i" }} UTC) &mdash;
+      <a href="{% url 'public_standings' event_slug=event.slug %}">/standings/{{ event.slug }}</a>
+      {% if published_run.pk != latest_run.pk %}
+        <form method="post" action="{% url 'organizer_normalization_unpublish' run_id=published_run.pk %}" style="display: inline; margin-left: var(--space-sm);">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary" style="font-size: 0.8125rem;">Unpublish Run #{{ published_run.pk }}</button>
+        </form>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="card" style="margin-bottom: var(--space-lg); padding: var(--space-sm) var(--space-md);">
+      Standings are currently <strong>unpublished</strong>.
+    </div>
+  {% endif %}
 
   <!-- Run Metadata & Parameters Card -->
   <div class="card" style="background: var(--bg-surface, #ffffff); border: 1px solid var(--border-subtle, #e2e8f0); border-radius: var(--radius-lg, 8px); padding: var(--space-lg); margin-bottom: var(--space-xl); box-shadow: 0 1px 3px rgba(0,0,0,0.05);" id="norm-parameters-card">

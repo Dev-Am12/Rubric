@@ -284,6 +284,12 @@
       </div>
     </div>
 
+    {% if error_message %}
+      <div class="banner banner-error" role="alert" id="ballot-error" style="background: var(--status-error-bg); border: 1px solid var(--status-error-border); color: var(--status-error-text); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); margin-bottom: var(--space-lg); font-size: 0.9375rem;">
+        {{ error_message }}
+      </div>
+    {% endif %}
+
     <!-- Scoring Form with HTMX Autosave -->
     <form method="POST"
           action="{% url 'judge_ballot' assignment_id=assignment.id %}"

@@ -67,10 +67,18 @@ class NormalizationRun(models.Model):
     computed_at = models.DateTimeField(default=timezone.now)
     method_name = models.CharField(max_length=128)
     parameters = models.JSONField(default=dict)
+    published_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = 'judging_normalizationrun'
         ordering = ['id']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['event'],
+                condition=models.Q(published_at__isnull=False),
+                name='uniq_published_norm_run_per_event',
+            )
+        ]
 
 
 class NormalizedScore(models.Model):

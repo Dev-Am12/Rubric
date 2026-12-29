@@ -146,3 +146,53 @@ def logout_view(request):
     response = HttpResponseRedirect("/login")
     response.delete_cookie("session", samesite="Lax")
     return response
+
+
+@require_http_methods(["GET", "POST"])
+def password_reset_confirm_view(request, token):
+    """Consume a one-time, 24-hour password reset link (/accounts/reset/<token>)."""
+    reset_obj = accounts_service.get_password_reset_token(token)
+    if reset_obj is None:
+        return render(request, "accounts/password_reset.html", {
+            "error_title": "Invalid Reset Link",
+            "error_message": "This password reset link is invalid.",
+        }, status=404)
+
+    if reset_obj.is_used():
+        return render(request, "accounts/password_reset.html", {
+            "error_title": "Reset Link Already Used",
+            "error_message": "This password reset link has already been used.",
+        }, status=400)
+
+    if reset_obj.is_expired():
+        return render(request, "accounts/password_reset.html", {
+            "error_title": "Reset Link Expired",
+            "error_message": "This password reset link has expired (24-hour limit).",
+        }, status=400)
+
+    if request.method == "POST":
+        new_password = request.POST.get("new_password", "")
+        confirm_password = request.POST.get("confirm_password", "")
+        if new_password != confirm_password:
+            return render(request, "accounts/password_reset.html", {
+                "token": token,
+                "email": reset_obj.user.email,
+                "form_error": "Passwords do not match.",
+            }, status=400)
+        try:
+            accounts_service.use_password_reset_token(token, new_password)
+        except ValueError as exc:
+            return render(request, "accounts/password_reset.html", {
+                "token": token,
+                "email": reset_obj.user.email,
+                "form_error": str(exc),
+            }, status=400)
+
+        response = HttpResponseRedirect("/login?reset=1")
+        response.delete_cookie("session", samesite="Lax")
+        return response
+
+    return render(request, "accounts/password_reset.html", {
+        "token": token,
+        "email": reset_obj.user.email,
+    })

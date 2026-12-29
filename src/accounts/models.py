@@ -159,3 +159,51 @@ class AuthAttempt(models.Model):
     def __str__(self):
         return f"{self.action} attempt from {self.ip_hash[:8]}... at {self.created_at}"
 
+
+class PasswordResetToken(models.Model):
+    """
+    One-time, 24-hour password reset token for offline deployments.
+    Only the SHA-256 hash of the raw token is stored.
+    """
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='password_reset_tokens',
+    )
+    event = models.ForeignKey(
+        'events.Event',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='password_reset_tokens',
+    )
+    token_hash = models.CharField(max_length=64, unique=True, db_index=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_password_reset_tokens',
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'accounts_passwordresettoken'
+        ordering = ['-created_at']
+
+    @classmethod
+    def hash_token(cls, raw_token: str) -> str:
+        return hashlib.sha256(raw_token.encode('utf-8')).hexdigest()
+
+    def is_expired(self) -> bool:
+        return timezone.now() > self.expires_at
+
+    def is_used(self) -> bool:
+        return self.used_at is not None
+
+    def __str__(self):
+        status = "Used" if self.used_at else ("Expired" if self.is_expired() else "Pending")
+        return f"PasswordResetToken({self.user.email} - {status})"
+

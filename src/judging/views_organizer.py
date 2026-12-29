@@ -10,13 +10,14 @@ from collections import defaultdict
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.actors import PermissionDenied, require
 from accounts.models import EventMembership, EventRole
-from events.models import Track
+from events.models import Event, Track
 from events.services import current_event
 from judging.models import AssignmentRun, NormalizationRun, JudgeInvite
+from services import accounts as accounts_services
 from services import assignment as assignment_services
 from services import judging as judging_services
 from services import normalization as norm_services
@@ -289,9 +290,14 @@ def organizer_normalization_view(request):
     calibration_evidence = norm_services.compute_judge_calibration_evidence(latest_run)
     synthetic_evidence = norm_services.synthetic_validation(seed=2026)
     synthetic_sweep = norm_services.synthetic_validation_sweep(seeds=range(100))
+    all_runs = list(NormalizationRun.objects.filter(event=event).order_by('-computed_at', '-id'))
+    published_run = next((r for r in all_runs if r.published_at is not None), None)
 
     context = {
+        'event': event,
         'latest_run': latest_run,
+        'published_run': published_run,
+        'all_runs': all_runs,
         'params': params,
         'table_rows': table_rows,
         'total_scores': len(table_rows),
@@ -302,6 +308,36 @@ def organizer_normalization_view(request):
         'synthetic_sweep': synthetic_sweep,
     }
     return render(request, 'organizer/normalization.html', context)
+
+
+@require_POST
+def organizer_normalization_publish_view(request, run_id):
+    """Publish a normalization run for its event (organizer-only)."""
+    try:
+        norm_services.publish_run(request.actor, run_id)
+    except ValueError as exc:
+        raise Http404(str(exc))
+    return redirect('organizer_normalization')
+
+
+@require_POST
+def organizer_normalization_unpublish_view(request, run_id):
+    """Unpublish a normalization run for its event (organizer-only)."""
+    try:
+        norm_services.unpublish_run(request.actor, run_id)
+    except ValueError as exc:
+        raise Http404(str(exc))
+    return redirect('organizer_normalization')
+
+
+@require_GET
+def public_standings_view(request, event_slug):
+    """Public standings page (/standings/<event_slug>)."""
+    try:
+        standings = norm_services.get_published_standings(event_slug)
+    except Event.DoesNotExist:
+        raise Http404("Event not found.")
+    return render(request, 'judging/standings.html', standings)
 
 
 @require_http_methods(['GET'])
@@ -421,6 +457,30 @@ def organizer_rubric_view(request):
     return render(request, 'organizer/rubric.html', context, status=status_code)
 
 
+def _judges_page_context(event, **extra):
+    invites = list(
+        JudgeInvite.objects.filter(event=event)
+        .select_related('created_by')
+        .prefetch_related('tracks')
+        .order_by('-created_at')
+    )
+    accepted_judges = list(
+        EventMembership.objects.filter(event=event, role=EventRole.JUDGE)
+        .select_related('user')
+        .prefetch_related('track_eligibilities__track')
+        .order_by('user__email')
+    )
+    tracks = list(event.tracks.all().order_by('name'))
+    context = {
+        'event': event,
+        'invites': invites,
+        'accepted_judges': accepted_judges,
+        'tracks': tracks,
+    }
+    context.update(extra)
+    return context
+
+
 @require_http_methods(['GET', 'POST'])
 def organizer_judges_view(request):
     """
@@ -458,32 +518,52 @@ def organizer_judges_view(request):
         except ValueError as exc:
             error_message = str(exc)
 
-    invites = list(
-        JudgeInvite.objects.filter(event=event)
-        .select_related('created_by')
-        .prefetch_related('tracks')
-        .order_by('-created_at')
+    context = _judges_page_context(
+        event,
+        new_invite_url=new_invite_url,
+        new_invite_email=new_invite_email,
+        error_message=error_message,
     )
-
-    accepted_judges = list(
-        EventMembership.objects.filter(event=event, role=EventRole.JUDGE)
-        .select_related('user')
-        .prefetch_related('track_eligibilities__track')
-        .order_by('user__email')
-    )
-
-    tracks = list(event.tracks.all().order_by('name'))
-
-    context = {
-        'event': event,
-        'invites': invites,
-        'accepted_judges': accepted_judges,
-        'tracks': tracks,
-        'new_invite_url': new_invite_url,
-        'new_invite_email': new_invite_email,
-        'error_message': error_message,
-    }
     return render(request, 'organizer/judges.html', context)
+
+
+@require_POST
+def organizer_password_reset_create_view(request):
+    """Generate a one-time, 24-hour password reset link from /organizer/judges."""
+    if not (request.actor.is_organizer or getattr(request.actor, 'is_site_admin', False)):
+        raise PermissionDenied
+
+    event = getattr(request.actor, 'event', None) or current_event()
+    if not event:
+        raise Http404("No active event found.")
+
+    email = request.POST.get('email', '').strip()
+    new_reset_url = None
+    new_reset_email = None
+    reset_error_message = None
+    status_code = 200
+
+    try:
+        reset_obj, raw_token = accounts_services.create_password_reset_token(
+            actor=request.actor,
+            event=event,
+            email=email,
+        )
+        new_reset_url = request.build_absolute_uri(
+            reverse('password_reset_confirm', args=[raw_token])
+        )
+        new_reset_email = reset_obj.user.email
+    except ValueError as exc:
+        reset_error_message = str(exc)
+        status_code = 400
+
+    context = _judges_page_context(
+        event,
+        new_reset_url=new_reset_url,
+        new_reset_email=new_reset_email,
+        reset_error_message=reset_error_message,
+    )
+    return render(request, 'organizer/judges.html', context, status=status_code)
 
 
 @require_http_methods(['GET', 'POST'])

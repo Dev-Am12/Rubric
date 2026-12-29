@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Standings · {{ event.name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Standings: {{ event.name }}</h1>
+  {% if published_run %}
+    <p class="page-subtitle">Published {{ published_run.published_at|date:"Y-m-d H:i" }} UTC</p>
+  {% else %}
+    <p class="page-subtitle">Official standings have not been published yet.</p>
+  {% endif %}
+</div>
+
+<section class="detail-section">
+  {% if not published_run %}
+    <div class="card">
+      <p>No standings have been published for this event yet. Check back after judging is finalized.</p>
+    </div>
+  {% elif not rows %}
+    <div class="card">
+      <p>No ranked projects are included in the published standings.</p>
+    </div>
+  {% else %}
+    <div class="card" style="overflow-x: auto;">
+      <table style="width: 100%; border-collapse: collapse; text-align: left;">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Project</th>
+            <th>Team</th>
+            <th>Raw Average</th>
+            <th>Adjusted Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td>{{ row.rank }}</td>
+              <td>{{ row.project_title }}</td>
+              <td>{{ row.team_name }}</td>
+              <td>{{ row.raw_mean|floatformat:2 }}</td>
+              <td>{{ row.normalized_mean|floatformat:2 }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -462,3 +462,63 @@ organizer_voting_close_now:
     judge: 403
     organizer: 302 after closing and audit
   note: Sets voting_closes_at to now and preserves voting open time and submissions deadline.
+
+organizer_normalization_publish:
+  declared: true
+  path: /organizer/normalization/{run_id}/publish
+  method: POST
+  auth: organizer_for_target_event
+  personas:
+    anonymous: 401
+    participant: 403
+    judge: 403
+    organizer: 302 after publish and audit
+  note: Publishes one normalization run for its event and unpublishes any previous run in the same transaction.
+
+organizer_normalization_unpublish:
+  declared: true
+  path: /organizer/normalization/{run_id}/unpublish
+  method: POST
+  auth: organizer_for_target_event
+  personas:
+    anonymous: 401
+    participant: 403
+    judge: 403
+    organizer: 302 after unpublish and audit
+  note: Clears published_at on the normalization run and records an audit entry.
+
+public_standings:
+  declared: true
+  path: /standings/{event_slug}
+  method: GET
+  auth: public
+  personas:
+    anonymous: 200
+    participant: 200
+    judge: 200
+    organizer: 200
+  note: Public read of the currently published normalization run only (rank, project, team, raw mean, adjusted score).
+
+organizer_password_reset_create:
+  declared: true
+  path: /organizer/judges/password-reset
+  method: POST
+  auth: organizer
+  personas:
+    anonymous: 401
+    participant: 403
+    judge: 403
+    organizer: 200 with one-time link (400 if target is organizer or not in current event)
+  note: Issues a one-time, 24-hour hashed reset token for participants and judges of the current event only.
+
+password_reset_confirm:
+  declared: true
+  path: /accounts/reset/{token}
+  method: GET, POST
+  auth: public (possession of valid one-time token)
+  personas:
+    anonymous: 200 form / 302 after reset (404 invalid, 400 expired or used)
+    participant: 200 form / 302 after reset
+    judge: 200 form / 302 after reset
+    organizer: 200 form / 302 after reset (token itself is refused for organizer targets)
+  note: Consumes the one-time token, updates password, revokes all old AuthToken sessions, and audits.
