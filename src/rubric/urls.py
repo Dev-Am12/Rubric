@@ -37,7 +37,11 @@ from judging.views_organizer import (
     organizer_password_reset_create_view,
     judge_invite_accept_view,
 )
-from events.views import landing_page_view
+from events.views import (
+    how_scoring_works_view,
+    landing_page_view,
+    set_theme_view,
+)
 from events.views_organizer import (
     organizer_events_view,
     organizer_event_dates_view,
@@ -77,6 +81,8 @@ urlpatterns = [
     # Public Landing Page
     # -----------------------------------------------------------------------
     path('', landing_page_view, name='landing_page'),
+    path('how-scoring-works', how_scoring_works_view, name='how_scoring_works'),
+    path('theme', set_theme_view, name='set_theme'),
 
     # -----------------------------------------------------------------------
     # Judging & Organizer UI routes

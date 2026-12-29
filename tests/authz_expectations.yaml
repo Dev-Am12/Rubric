@@ -522,3 +522,27 @@ password_reset_confirm:
     judge: 200 form / 302 after reset
     organizer: 200 form / 302 after reset (token itself is refused for organizer targets)
   note: Consumes the one-time token, updates password, revokes all old AuthToken sessions, and audits.
+
+how_scoring_works:
+  declared: true
+  path: /how-scoring-works
+  method: GET
+  auth: public
+  personas:
+    anonymous: 200
+    participant: 200
+    judge: 200
+    organizer: 200
+  note: Plain-language explanation of score adjustment, worked example, and limits.
+
+set_theme:
+  declared: true
+  path: /theme
+  method: POST
+  auth: public (CSRF enforced on browser POST)
+  personas:
+    anonymous: 302 with rubric_theme cookie updated
+    participant: 302 with rubric_theme cookie updated
+    judge: 302 with rubric_theme cookie updated
+    organizer: 302 with rubric_theme cookie updated
+  note: Saves System/Light/Dark preference in a cookie for server-side data-theme rendering.

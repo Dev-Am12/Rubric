@@ -68,7 +68,7 @@ def navigation(request):
             add("Dashboard", reverse("organizer_dashboard"), "nav-organizer-dashboard")
             add("Judges", reverse("organizer_judges"), "nav-organizer-judges")
             add("Assignments", reverse("organizer_assignments"), "nav-organizer-assignments")
-            add("Rubric", reverse("organizer_rubric"), "nav-organizer-rubric")
+            add("Scoring rubric", reverse("organizer_rubric"), "nav-organizer-rubric")
             add("Normalization", reverse("organizer_normalization"), "nav-organizer-normalization")
             add("Events", reverse("organizer_events"), "nav-organizer-events")
             add("Audit log", reverse("organizer_audit_log_page"), "nav-organizer-audit")
@@ -122,9 +122,15 @@ def navigation(request):
     if is_authenticated:
         account_name = actor.user.display_name or actor.user.email
 
+    theme = request.COOKIES.get("rubric_theme", "system")
+    if theme not in ("system", "light", "dark"):
+        theme = "system"
+
     return {
         "nav_items": nav_items,
         "nav_authenticated": is_authenticated,
         "nav_account_name": account_name,
         "nav_login_current": _is_current_path(current_path, reverse("login")),
+        "theme_preference": theme,
+        "html_theme_attr": theme if theme in ("light", "dark") else "",
     }

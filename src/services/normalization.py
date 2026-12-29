@@ -922,10 +922,59 @@ def unpublish_run(actor, run_id):
     return run_record
 
 
+def _annotate_score_shifts(rows):
+    """Compute shared-scale SVG coordinates for score-shift rows (pure data, no inline CSS)."""
+    values = [
+        float(v)
+        for r in rows
+        for v in (r['raw_mean'], r['normalized_mean'])
+        if v is not None
+    ]
+    if not values:
+        return rows
+
+    lo = min(values)
+    hi = max(values)
+    span = hi - lo
+    if span < 0.25:
+        mid = (lo + hi) / 2.0
+        lo = max(1.0, mid - 0.125)
+        hi = min(5.0, mid + 0.125)
+        span = max(hi - lo, 0.25)
+    else:
+        pad = span * 0.08
+        lo = max(1.0, lo - pad)
+        hi = min(5.0, hi + pad)
+        span = max(hi - lo, 0.01)
+
+    def _x(val):
+        pct = max(0.0, min(1.0, (float(val) - lo) / span))
+        return round(10.0 + pct * 220.0, 2)
+
+    for row in rows:
+        raw_val = row['raw_mean']
+        adj_val = row['normalized_mean']
+        if raw_val is None or adj_val is None:
+            row['shift'] = None
+            continue
+        raw_x = _x(raw_val)
+        adj_x = _x(adj_val)
+        row['shift'] = {
+            'raw_x': raw_x,
+            'adj_x': adj_x,
+            'close': abs(adj_x - raw_x) < 1.5,
+            'raw_text': f'{float(raw_val):.2f}',
+            'adj_text': f'{float(adj_val):.2f}',
+            'scale_min': f'{lo:.2f}',
+            'scale_max': f'{hi:.2f}',
+        }
+    return rows
+
+
 def get_published_standings(event_slug):
     """Return public standings data for an event's currently published normalization run.
 
-    Exposes only rank, project title, team name, raw average, and adjusted score.
+    Exposes only rank, project title, team name, track name, raw average, and adjusted score.
     Never exposes judge names, per-judge scores, or comments.
     """
     from events.models import Event
@@ -942,7 +991,7 @@ def get_published_standings(event_slug):
     score_rows = (
         published_run.scores
         .filter(rank__isnull=False)
-        .select_related('project', 'project__team')
+        .select_related('project', 'project__team', 'project__track')
         .order_by('rank', 'project__title', 'project_id')
     )
     rows = [
@@ -951,10 +1000,12 @@ def get_published_standings(event_slug):
             'project_id': row.project_id,
             'project_title': row.project.title,
             'team_name': row.project.team.name if row.project.team else '',
+            'track_name': row.project.track.name if row.project.track else '',
             'raw_mean': row.raw_mean,
             'normalized_mean': row.normalized_mean,
         }
         for row in score_rows
     ]
+    _annotate_score_shifts(rows)
     return {'event': event, 'published_run': published_run, 'rows': rows}
 

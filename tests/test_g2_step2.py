@@ -61,7 +61,7 @@ class GalleryPublicTest(TestCase):
         """Gallery (/projects) responds with 200 OK for anonymous requests."""
         response = self.client.get('/projects')
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Project Gallery')
+        self.assertContains(response, '<h1 class="page-title">Projects</h1>')
 
     def test_gallery_displays_submitted_projects(self):
         """Submitted projects display title, summary, track, and team on one page."""

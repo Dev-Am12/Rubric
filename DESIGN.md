@@ -69,9 +69,9 @@ Show only what the person can use. People with several roles see the combined se
 | Visitor | Projects, Standings (when published), Sign in |
 | Participant | Projects, My submissions, Team, Standings |
 | Judge | My queue, Projects |
-| Organizer | Dashboard, Judges, Assignments, Rubric, Normalization, Events, Audit log, Projects |
+| Organizer | Dashboard, Judges, Assignments, Scoring rubric, Normalization, Events, Audit log, Projects |
 
-Vote appears only while voting is open, and community results only after it closes. Account name and Log out sit at the end.
+Vote appears only while voting is open, and community results only after it closes. Account name and Log out sit at the end alongside a theme switch (System, Light, Dark) saved in a cookie and rendered server-side as `data-theme` on `<html>` to prevent flash.
 
 ## Words
 

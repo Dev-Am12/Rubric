@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"{% if html_theme_attr %} data-theme="{{ html_theme_attr }}"{% endif %}>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -29,6 +29,14 @@
         </ul>
 
         <div class="nav-account">
+          <form method="post" action="{% url 'set_theme' %}" class="theme-switch" aria-label="Color theme">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" name="theme" value="system" class="theme-btn" aria-pressed="{% if theme_preference == 'system' %}true{% else %}false{% endif %}">System</button>
+            <button type="submit" name="theme" value="light" class="theme-btn" aria-pressed="{% if theme_preference == 'light' %}true{% else %}false{% endif %}">Light</button>
+            <button type="submit" name="theme" value="dark" class="theme-btn" aria-pressed="{% if theme_preference == 'dark' %}true{% else %}false{% endif %}">Dark</button>
+          </form>
+
           {% if nav_authenticated %}
             <span class="nav-account-name" id="actor-indicator">{{ nav_account_name }}</span>
             <a href="{% url 'logout' %}" id="nav-logout">Log out</a>
