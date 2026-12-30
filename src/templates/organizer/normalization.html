@@ -35,9 +35,11 @@
       <a href="/api/export.csv" class="btn btn-primary" id="btn-export-final-csv" style="font-size: 0.875rem;">
         Export CSV ▾
       </a>
-      <a href="{% url 'public_standings' event_slug=event.slug %}" class="btn btn-secondary" id="btn-view-standings" style="font-size: 0.875rem;">
-        Public Standings
-      </a>
+      {% if published_run %}
+        <a href="{% url 'public_standings' event_slug=event.slug %}" class="btn btn-secondary" id="btn-view-standings" style="font-size: 0.875rem;">
+          View standings
+        </a>
+      {% endif %}
       {% if latest_run.published_at %}
         <form method="post" action="{% url 'organizer_normalization_unpublish' run_id=latest_run.pk %}" style="margin: 0;">
           {% csrf_token %}

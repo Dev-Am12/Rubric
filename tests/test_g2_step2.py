@@ -353,11 +353,11 @@ class MySubmissionsViewTest(TestCase):
             HTTP_AUTHORIZATION=f'Bearer {self.token}',
         )
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'My Submissions')
+        self.assertContains(response, 'My submissions')
         self.assertContains(response, 'Dry Harbour')
 
         # Check for duplicate banner on prj_07
-        self.assertContains(response, 'Duplicate Submission Flagged')
+        self.assertContains(response, 'Duplicate submission flagged')
         self.assertContains(response, 'flagged as a duplicate of')
         self.assertContains(response, 'prj_41')
 

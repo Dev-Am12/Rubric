@@ -31,14 +31,14 @@
     </div>
   {% else %}
     <div class="table-scroll">
-      <table class="data-table">
+      <table class="data-table standings-table">
         <thead>
           <tr>
             <th class="num">Rank</th>
             <th>Project</th>
-            <th>Team</th>
-            <th>Raw average ○ to adjusted score ●</th>
-            <th class="num">Raw average</th>
+            <th class="standings-col-desktop">Team</th>
+            <th class="standings-col-desktop">Raw average ○ to adjusted score ●</th>
+            <th class="num standings-col-desktop">Raw average</th>
             <th class="num">Adjusted score</th>
           </tr>
         </thead>
@@ -51,9 +51,10 @@
                 {% if row.track_name %}
                   <div class="shift-track">{{ row.track_name }}</div>
                 {% endif %}
+                <div class="standings-meta-mobile">{{ row.team_name }}</div>
               </td>
-              <td>{{ row.team_name }}</td>
-              <td class="shift-cell">
+              <td class="standings-col-desktop">{{ row.team_name }}</td>
+              <td class="shift-cell standings-col-desktop">
                 {% if row.shift %}
                   <svg viewBox="0 0 240 16" class="shift-svg" role="img" aria-label="Raw average {{ row.shift.raw_text }}, adjusted score {{ row.shift.adj_text }}">
                     <line x1="10" y1="8" x2="230" y2="8" class="shift-svg-axis"></line>
@@ -63,8 +64,11 @@
                   </svg>
                 {% endif %}
               </td>
-              <td class="num">{{ row.raw_mean|floatformat:2 }}</td>
-              <td class="num score-accent">{{ row.normalized_mean|floatformat:2 }}</td>
+              <td class="num standings-col-desktop">{{ row.raw_mean|floatformat:2 }}</td>
+              <td class="num">
+                <span class="score-accent">{{ row.normalized_mean|floatformat:2 }}</span>
+                <span class="standings-raw-mobile">Raw {{ row.raw_mean|floatformat:2 }}</span>
+              </td>
             </tr>
           {% endfor %}
         </tbody>

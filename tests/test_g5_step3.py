@@ -555,5 +555,5 @@ class G5Step3UserAccountsTests(TestCase):
         # Step 4: Reach protected page requiring session
         protected_res = client.get('/my/submissions')
         self.assertEqual(protected_res.status_code, 200)
-        self.assertContains(protected_res, 'My Submissions')
+        self.assertContains(protected_res, 'My submissions')
         self.assertContains(protected_res, display_name)

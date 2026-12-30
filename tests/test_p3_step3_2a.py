@@ -131,7 +131,7 @@ class SafeProjectURLTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'https://demo.example.org/app')
-        self.assertContains(response, 'Live Site')
+        self.assertContains(response, 'Live site')
 
 
 class EventRoleIsolationTests(TestCase):

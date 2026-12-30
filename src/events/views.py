@@ -77,8 +77,18 @@ def landing_page_view(request):
 @require_GET
 def how_scoring_works_view(request):
     """Public explanation of cross-judge score normalization (/how-scoring-works)."""
+    from judging.models import NormalizationRun
+
     event = current_event()
-    return render(request, "how_scoring_works.html", {"event": event})
+    standings_published = bool(
+        event
+        and NormalizationRun.objects.filter(event=event, published_at__isnull=False).exists()
+    )
+    return render(
+        request,
+        "how_scoring_works.html",
+        {"event": event, "standings_published": standings_published},
+    )
 
 
 @require_POST

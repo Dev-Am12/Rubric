@@ -104,12 +104,21 @@ class PublicPagesPhase3aTests(TestCase):
         self._assert_clean_markup(html_p)
 
     def test_standings_gallery_detail_and_how_scoring_works(self):
+        how_unpub = self.client.get(reverse('how_scoring_works'))
+        self.assertEqual(how_unpub.status_code, 200)
+        hu_html = how_unpub.content.decode('utf-8')
+        self.assertIn('term-app', hu_html)
+        self.assertIn('term-rubric', hu_html)
+        self.assertIn('term-key', hu_html)
+        self.assertNotIn('View standings', hu_html)
+
         norm_services.publish_run(self.org_actor, self.norm_run.pk)
 
         standings_resp = self.client.get(reverse('public_standings', kwargs={'event_slug': self.event.slug}))
         self.assertEqual(standings_resp.status_code, 200)
         s_html = standings_resp.content.decode('utf-8')
         self.assertEqual(len(re.findall(r'class="shift-svg"', s_html)), 6)
+        self.assertIn('standings-raw-mobile', s_html)
         self.assertIn('Team 1', s_html)
         self.assertIn('/how-scoring-works', s_html)
         self.assertNotIn('Hidden Judge Alpha', s_html)
@@ -134,6 +143,7 @@ class PublicPagesPhase3aTests(TestCase):
         self.assertIn('0.2246', h_html)
         self.assertIn('0.5115', h_html)
         self.assertIn('Limits to keep in mind', h_html)
+        self.assertIn('View standings', h_html)
         self._assert_clean_markup(h_html)
 
     def test_theme_switch_cookie_and_server_side_data_theme(self):

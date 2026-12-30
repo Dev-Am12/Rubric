@@ -91,7 +91,7 @@ def navigation(request):
                 if membership is not None:
                     team_url = reverse("team_detail", kwargs={"id": membership.team_id})
             add("Team", team_url, "nav-team")
-            if standings_url:
+            if standings_published and standings_url:
                 add("Standings", standings_url, "nav-standings")
         if not has_role:
             add("Projects", reverse("gallery"), "nav-gallery")

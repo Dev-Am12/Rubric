@@ -6,20 +6,21 @@
 <div class="page-header">
   <div class="page-header-text">
     <h1 class="page-title">How scoring works</h1>
-    <p class="page-subtitle">A plain-language look at how Rubric combines ballots, adjusts for judge differences, and where the method stops.</p>
+    <p class="page-subtitle">A plain-language look at how <strong class="term-app">Rubric</strong> combines ballots, adjusts for judge differences, and where the method stops.</p>
+    <p class="term-key">Key: <strong class="term-app">Rubric</strong> is this app; <span class="term-rubric">rubric</span> is the scoring criteria an organizer configures.</p>
   </div>
 </div>
 
 <div class="content-narrow stack-lg">
   <section class="section-block stack">
     <h2>From ballot to weighted score</h2>
-    <p>Organizers configure a rubric of named criteria, each with a weight and a maximum score. When a judge submits a ballot, Rubric collapses those criterion scores into one weighted average using the rubric weights.</p>
+    <p>Organizers configure a <span class="term-rubric">rubric</span> of named criteria, each with a weight and a maximum score. When a judge submits a ballot, <strong class="term-app">Rubric</strong> collapses those criterion scores into one weighted average using the <span class="term-rubric">rubric</span> weights.</p>
     <p>Both the raw average and the adjusted score stay side by side on standings. The adjustment never overwrites the original ballots.</p>
   </section>
 
   <section class="section-block stack">
-    <h2>Why Rubric adjusts scores</h2>
-    <p>Different judges use the rating scale differently. Some score consistently higher, some consistently lower, and some barely spread their scores across projects. Rubric uses a point-estimate shrinkage method inspired by empirical-Bayes calibration to compare ballots on a fairer common scale.</p>
+    <h2>Why <strong class="term-app">Rubric</strong> adjusts scores</h2>
+    <p>Different judges use the rating scale differently. Some score consistently higher, some consistently lower, and some barely spread their scores across projects. <strong class="term-app">Rubric</strong> uses a point-estimate shrinkage method inspired by empirical-Bayes calibration to compare ballots on a fairer common scale.</p>
     <ol class="reading-list">
       <li>Compute the event-wide average and variance across all counted ballots.</li>
       <li>Pull each judge's own average and variance toward the event pool with a fixed prior strength of 4. With 3 ballots, a judge's own data gets 3/7 weight and the pool gets 4/7; with 10 ballots, the judge gets 10/14.</li>
@@ -86,7 +87,7 @@
 
   <p>
     <a href="{% url 'gallery' %}" class="btn btn-secondary">Browse projects</a>
-    {% if event %}
+    {% if event and standings_published %}
       <a href="{% url 'public_standings' event_slug=event.slug %}" class="btn btn-quiet">View standings</a>
     {% endif %}
   </p>

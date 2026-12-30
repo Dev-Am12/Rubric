@@ -77,7 +77,7 @@ class G3Step2JudgeUITests(TestCase):
         """Assigned judge sees their own assignments on /judge/queue."""
         response = self.client.get(reverse('judge_queue'), **self._headers('judge_a'))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Judge Assignment Queue')
+        self.assertContains(response, '<h1 class="page-title">My queue</h1>')
         self.assertContains(response, 'prj_09')
         self.assertContains(response, 'prj_17')
         self.assertContains(response, 'prj_19')

@@ -25,6 +25,8 @@ Set `color-scheme: light dark` on `:root` and define every colour once with `lig
 
 The accent marks what Rubric calculated or what needs attention. It is not decoration. The primary button is `--ink` background with `--bg` text. Status is never shown by colour alone.
 
+Exception: on `/how-scoring-works`, the app name **Rubric** uses bold accent to distinguish it from the everyday word **rubric** (dotted underline), explained by a one-line key under the title.
+
 ## Type
 
 Figtree variable, self-hosted from `src/static/fonts/` with its OFL licence, `font-display: swap`, fallback `system-ui, sans-serif`. No external requests.
