@@ -16,7 +16,7 @@ from accounts.actors import PermissionDenied, require
 from accounts.models import EventMembership, EventRole
 from events.models import Event, Track
 from events.services import current_event
-from judging.models import AssignmentRun, NormalizationRun, JudgeInvite
+from judging.models import AssignmentRun, AssignmentStatus, JudgeAssignment, NormalizationRun, JudgeInvite
 from services import accounts as accounts_services
 from services import assignment as assignment_services
 from services import judging as judging_services
@@ -24,6 +24,89 @@ from services import normalization as norm_services
 from services import submissions as submission_services
 from services import voting as voting_services
 from submissions.models import Project, ProjectStatus
+
+
+_AUDIT_KEY_LABELS = {
+    'event_id': 'Event ID',
+    'project_id': 'Project ID',
+    'comment_id': 'Comment ID',
+    'attempt_id': 'Attempt ID',
+    'ballot_id': 'Ballot ID',
+    'assignment_id': 'Assignment ID',
+    'user_id': 'User ID',
+    'run_id': 'Run ID',
+    'voter_fingerprint_hash': 'Voter hash',
+    'body_length': 'Comment length',
+    'scores_count': 'Scores count',
+    'previous_scores': 'Previous scores',
+    'weight_changes': 'Weight changes',
+    'is_duplicate_of': 'Duplicate of',
+    'external_id': 'External ID',
+    'voting_opens_at': 'Voting opens (UTC)',
+    'voting_closes_at': 'Voting closes (UTC)',
+    'submissions_open_at': 'Submissions open (UTC)',
+    'submissions_close_at': 'Submissions close (UTC)',
+}
+
+_FLAG_LABELS = {
+    'thin_batch': 'Fewer reviews than target',
+    'constant_judge': 'Constant-score judge',
+    'duplicate': 'Duplicate submission',
+}
+
+
+def _humanize_key(key):
+    raw = str(key)
+    if raw in _AUDIT_KEY_LABELS:
+        return _AUDIT_KEY_LABELS[raw]
+    words = raw.replace('_', ' ').strip().split()
+    if not words:
+        return raw
+    return ' '.join(
+        'ID' if w.lower() == 'id' else (w.capitalize() if idx == 0 else w.lower())
+        for idx, w in enumerate(words)
+    )
+
+
+def _format_audit_scalar(value):
+    if value is None:
+        return 'None'
+    if isinstance(value, bool):
+        return 'Yes' if value else 'No'
+    return str(value)
+
+
+def _format_audit_details(payload):
+    if not isinstance(payload, dict):
+        return [{'label': 'Value', 'value': _format_audit_scalar(payload), 'pairs': []}] if payload else []
+    rows = []
+    for key, value in payload.items():
+        label = _humanize_key(key)
+        if isinstance(value, dict):
+            pairs = [{'label': _humanize_key(k), 'value': _format_audit_scalar(v)} for k, v in value.items()]
+            rows.append({'label': label, 'value': '' if pairs else 'None', 'pairs': pairs})
+        elif isinstance(value, list):
+            if not value:
+                rows.append({'label': label, 'value': 'None', 'pairs': []})
+            elif all(not isinstance(item, (dict, list)) for item in value):
+                rows.append({'label': label, 'value': ', '.join(_format_audit_scalar(item) for item in value), 'pairs': []})
+            else:
+                formatted_items = []
+                for item in value:
+                    if isinstance(item, dict):
+                        formatted_items.append(', '.join(f'{_humanize_key(k)}: {_format_audit_scalar(v)}' for k, v in item.items()))
+                    else:
+                        formatted_items.append(_format_audit_scalar(item))
+                rows.append({'label': label, 'value': '; '.join(formatted_items), 'pairs': []})
+        else:
+            rows.append({'label': label, 'value': _format_audit_scalar(value), 'pairs': []})
+    return rows
+
+
+def _humanize_flag_type(flag_type):
+    if flag_type in _FLAG_LABELS:
+        return _FLAG_LABELS[flag_type]
+    return str(flag_type).replace('_', ' ').strip().capitalize()
 
 
 @require_http_methods(['GET', 'POST'])
@@ -141,6 +224,86 @@ def organizer_dashboard_view(request):
                 'team_name': team_label,
             })
 
+    # Judge progress including who hasn't started
+    judge_memberships = list(
+        EventMembership.objects.filter(event=event, role=EventRole.JUDGE)
+        .select_related('user')
+        .order_by('user__display_name', 'user__email')
+    )
+    judge_map = {}
+    for m in judge_memberships:
+        u = m.user
+        judge_map[u.pk] = {
+            'user': u,
+            'name': u.display_name or u.email,
+            'external_id': u.external_id or '',
+            'assigned': 0,
+            'completed': 0,
+        }
+    for assignment_row in JudgeAssignment.objects.filter(event=event).select_related('judge'):
+        u = assignment_row.judge
+        entry = judge_map.setdefault(u.pk, {
+            'user': u,
+            'name': u.display_name or u.email,
+            'external_id': u.external_id or '',
+            'assigned': 0,
+            'completed': 0,
+        })
+        entry['assigned'] += 1
+        if assignment_row.status == AssignmentStatus.COMPLETED:
+            entry['completed'] += 1
+
+    judge_progress_rows = []
+    for entry in judge_map.values():
+        assigned = entry['assigned']
+        completed = entry['completed']
+        if completed == 0:
+            status_key = 'not_started'
+            status_label = 'Not started'
+            sort_order = 0
+        elif assigned > 0 and completed >= assigned:
+            status_key = 'done'
+            status_label = 'Done'
+            sort_order = 2
+        else:
+            status_key = 'in_progress'
+            status_label = 'In progress'
+            sort_order = 1
+        pct = int(completed / assigned * 100) if assigned else 0
+        judge_progress_rows.append({
+            'name': entry['name'],
+            'external_id': entry['external_id'],
+            'assigned': assigned,
+            'completed': completed,
+            'percent': pct,
+            'status_key': status_key,
+            'status_label': status_label,
+            '_sort': (sort_order, entry['name'].lower()),
+        })
+    judge_progress_rows.sort(key=lambda r: r['_sort'])
+    judges_not_started = [r for r in judge_progress_rows if r['status_key'] == 'not_started']
+    judges_in_progress_count = sum(1 for r in judge_progress_rows if r['status_key'] == 'in_progress')
+    judges_done_count = sum(1 for r in judge_progress_rows if r['status_key'] == 'done')
+
+    if total_judges == 0:
+        connectivity_summary = 'No judges are assigned yet.'
+    elif n_components == 1:
+        connectivity_summary = (
+            f'All {total_judges} judges are connected in 1 group, so scores can be fairly '
+            f'compared across the whole event.'
+        )
+    else:
+        sizes_label = ', '.join(str(s) for s in component_sizes)
+        connectivity_summary = (
+            f'Judges are split into {n_components} separate groups ({sizes_label} judges). '
+            f'Scores cannot be compared across separate groups until an assignment connects them.'
+        )
+
+    has_attention_items = bool(constant_judges or thin_projects or duplicates or n_components > 1)
+    # Show each page action link once across the dashboard.
+    assignments_link_in_attention = bool(n_components > 1 or thin_projects or under_covered_tracks)
+    normalization_link_in_attention = bool(constant_judges)
+
     context = {
         'total_projects': total_projects,
         'target_met_count': target_met_count,
@@ -152,11 +315,20 @@ def organizer_dashboard_view(request):
         'component_sizes': component_sizes,
         'total_judges': total_judges,
         'fiedler_value': fiedler_val,
+        'connectivity_summary': connectivity_summary,
         'constant_judges': constant_judges,
         'thin_projects': thin_projects,
         'thin_count': len(thin_projects),
         'compound_flagged_projects': compound_flagged_projects,
         'duplicates': duplicates,
+        'has_attention_items': has_attention_items,
+        'assignments_link_in_attention': assignments_link_in_attention,
+        'normalization_link_in_attention': normalization_link_in_attention,
+        'judge_progress_rows': judge_progress_rows,
+        'judges_not_started': judges_not_started,
+        'judges_not_started_count': len(judges_not_started),
+        'judges_in_progress_count': judges_in_progress_count,
+        'judges_done_count': judges_done_count,
         'latest_norm_run': norm_run,
         'latest_assignment_run': latest_assignment,
         'voting_summary': voting_services.integrity_summary(request.actor, event),
@@ -268,7 +440,10 @@ def organizer_normalization_view(request):
         project_key = row.project.external_id or f'project:{row.project.pk}'
         raw_rank = raw_ranks.get(row.project_id)
         rank_change = (raw_rank - row.rank) if (raw_rank is not None and row.rank is not None) else None
-        pflags = flags_map.get(project_key, [])
+        pflags = [
+            {**f, 'display_label': _humanize_flag_type(f.get('type', ''))}
+            for f in flags_map.get(project_key, [])
+        ]
         table_rows.append({
             'project': row.project,
             'project_key': project_key,
@@ -375,8 +550,30 @@ def organizer_audit_log_page_view(request):
         verified = True
         is_valid, first_bad_seq, _ = audit_services.verify(request.actor)
 
+    formatted_entries = []
+    for entry in log_data['results']:
+        action = entry.action if hasattr(entry, 'action') else entry.get('action', '')
+        target_type = entry.target_type if hasattr(entry, 'target_type') else entry.get('target_type', '')
+        target_id = entry.target_id if hasattr(entry, 'target_id') else entry.get('target_id', '')
+        payload = entry.payload if hasattr(entry, 'payload') else entry.get('payload', {})
+        seq = entry.seq if hasattr(entry, 'seq') else entry.get('seq')
+        created_at = entry.created_at if hasattr(entry, 'created_at') else entry.get('created_at')
+        actor_label = entry.actor_label if hasattr(entry, 'actor_label') else entry.get('actor_label', '')
+        actor_user = entry.actor_user if hasattr(entry, 'actor_user') else entry.get('actor_user')
+        created_str = created_at.strftime('%Y-%m-%d %H:%M:%S') if hasattr(created_at, 'strftime') else str(created_at or '')[:19]
+        formatted_entries.append({
+            'seq': seq,
+            'created_at': created_str,
+            'actor_label': actor_label,
+            'actor_user': actor_user,
+            'action': action,
+            'action_label': str(action).replace('.', ' · ').replace('_', ' ').capitalize(),
+            'target_label': f"{str(target_type).split('.')[-1].replace('_', ' ').capitalize()} #{target_id}",
+            'detail_rows': _format_audit_details(payload),
+        })
+
     context = {
-        'entries': log_data['results'],
+        'entries': formatted_entries,
         'page': log_data['page'],
         'pages': log_data['pages'],
         'total': log_data['total'],

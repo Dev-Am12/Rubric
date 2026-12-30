@@ -392,10 +392,9 @@ class VotingFixtureTests(TestCase):
         before = self.client.get(dashboard_url, **self.headers('organizer'))
         self.assertContains(before, 'accepted actions (votes + comments)')
         before_html = before.content.decode('utf-8')
-        self.assertRegex(
-            before_html,
-            rf'data-blocked-count="{self.project.pk}"[^>]*>0</td>',
-        )
+        # Projects with zero blocked attempts are omitted from the blocked-attempts table.
+        self.assertNotIn(f'data-project-id="{self.project.pk}"', before_html)
+        self.assertContains(before, 'No projects have blocked attempts.')
 
         identity = {'ip': '203.0.113.45', 'user_agent': 'dashboard-demo'}
         voting.cast(self.anon, self.event, self.project, **identity)

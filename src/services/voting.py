@@ -534,9 +534,20 @@ def integrity_summary(actor, event):
         }
         for project in Project.objects.filter(event=event).order_by('pk')
     ]
+    outcome_rows = [
+        {
+            'key': key,
+            'label': label,
+            'count': outcome_counts.get(key, 0),
+        }
+        for key, label in VoteAttemptOutcome.choices
+    ]
+    blocked_projects = [p for p in project_counts if p['blocked_attempts'] > 0]
     return {
         'event': event,
         'outcomes': outcome_counts,
+        'outcome_rows': outcome_rows,
         'total_attempts': sum(outcome_counts.values()),
         'projects': project_counts,
+        'blocked_projects': blocked_projects,
     }

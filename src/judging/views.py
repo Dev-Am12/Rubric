@@ -209,8 +209,8 @@ def ballot_autosave_view(request, assignment_id):
 @require_GET
 def organizer_progress_page_view(request):
     """
-    Minimal organizer progress dashboard (/organizer/progress).
-    Calls services.judging.progress() for raw numbers.
+    Legacy organizer progress URL (/organizer/progress).
+    Redirects HTML requests to the organizer dashboard; keeps JSON for API-style Accept header.
     Accessible only to organizer actor.
     """
     data = judging_services.progress(request.actor)
@@ -218,13 +218,4 @@ def organizer_progress_page_view(request):
     if request.headers.get('Accept') == 'application/json':
         return JsonResponse(data)
 
-    total = data['total_projects']
-    completed = data['completed_projects']
-    percent = int((completed / total * 100)) if total else 0
-
-    context = {
-        'total_projects': total,
-        'completed_projects': completed,
-        'percent_complete': percent,
-    }
-    return render(request, 'judging/organizer_progress.html', context)
+    return redirect('organizer_dashboard')

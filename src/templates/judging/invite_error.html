@@ -14,7 +14,7 @@
     {{ error_message|default:"The judge invitation is invalid or cannot be accepted." }}
   </div>
 
-  <div class="form-actions">
+  <div class="action-bar">
     <a href="/" class="btn btn-secondary">Home</a>
     {% if request.actor and not request.actor.is_anonymous %}
       <a href="{% url 'logout' %}" class="btn btn-danger">Log out</a>

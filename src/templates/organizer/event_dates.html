@@ -1,105 +1,100 @@
 {% extends "base.html" %}
 
-{% block title %}Edit Dates — {{ event.name }} — Rubric{% endblock %}
+{% block title %}Edit dates — {{ event.name }} — Rubric{% endblock %}
 
 {% block content %}
-<div class="organizer-container" style="max-width: 800px; margin: 0 auto; padding: 2rem 1rem;">
-  <div style="margin-bottom: 2rem;">
-    <a href="/organizer/events" style="font-size: 0.875rem; color: #64748b; text-decoration: none;">&larr; Back to Events</a>
-    <h1 style="font-size: 1.875rem; font-weight: 800; color: #0f172a; margin: 0.5rem 0 0.25rem 0;">Edit Event Dates & Name</h1>
-    <p style="color: #64748b; margin: 0;">Configure deadlines and voting timeline for <strong>{{ event.name }}</strong> ({{ event.slug }}).</p>
+<div class="page-header">
+  <div class="page-header-text">
+    <p class="page-back"><a href="/organizer/events">&larr; Back to events</a></p>
+    <h1 class="page-title">Edit event dates and settings</h1>
+    <p class="page-subtitle"><strong>{{ event.name }}</strong> <span class="mono muted">({{ event.slug }})</span>. All date and time fields are in UTC.</p>
   </div>
+</div>
 
-  {% if error_message %}
-    <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 1rem 1.25rem; border-radius: 0.5rem; margin-bottom: 1.5rem; font-size: 0.9375rem;">
-      {{ error_message }}
-    </div>
-  {% endif %}
+{% if error_message %}
+  <div class="notice notice-danger" role="alert">{{ error_message }}</div>
+{% endif %}
 
-  <div class="card" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 2rem;">
+<section class="section-block">
+  <div class="panel">
     <form method="post" action="/organizer/events/{{ event.id }}/dates">
       {% csrf_token %}
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
-        <div>
-          <label style="display: block; font-size: 0.875rem; font-weight: 600; color: #334155; margin-bottom: 0.375rem;">Event Name</label>
-          <input type="text" name="name" value="{{ event.name }}" required
-                 style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.375rem; font-size: 0.875rem;">
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="edit-event-name" class="field-label">Event name</label>
+          <input type="text" id="edit-event-name" name="name" value="{{ event.name }}" required class="input">
         </div>
-        <div>
-          <label style="display: block; font-size: 0.875rem; font-weight: 600; color: #334155; margin-bottom: 0.375rem;">Slug</label>
-          <input type="text" name="slug" value="{{ event.slug }}" required
-                 style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.375rem; font-size: 0.875rem;">
+        <div class="field">
+          <label for="edit-event-slug" class="field-label">Slug</label>
+          <input type="text" id="edit-event-slug" name="slug" value="{{ event.slug }}" required class="input">
         </div>
       </div>
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
-        <div>
-          <label style="display: block; font-size: 0.875rem; font-weight: 600; color: #334155; margin-bottom: 0.375rem;">Submissions Open At (ISO with TZ)</label>
-          <input type="text" name="submissions_open_at" value="{% if event.submissions_open_at %}{{ event.submissions_open_at|date:'c' }}{% endif %}" placeholder="2026-10-01T09:00:00Z"
-                 style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.375rem; font-size: 0.875rem;">
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="edit-sub-open" class="field-label">Submissions open (UTC)</label>
+          <input type="datetime-local" id="edit-sub-open" name="submissions_open_at" value="{{ submissions_open_local }}" class="input">
         </div>
-        <div>
-          <label style="display: block; font-size: 0.875rem; font-weight: 600; color: #334155; margin-bottom: 0.375rem;">Submissions Close At (required, ISO with TZ) *</label>
-          <input type="text" name="submissions_close_at" value="{{ event.submissions_close_at|date:'c' }}" required placeholder="2026-10-31T23:59:59Z"
-                 style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.375rem; font-size: 0.875rem;">
-          <span style="font-size: 0.75rem; color: #64748b;">Must be after open date. Naive datetimes are rejected.</span>
+        <div class="field">
+          <label for="edit-sub-close" class="field-label">Submissions close (UTC)</label>
+          <input type="datetime-local" id="edit-sub-close" name="submissions_close_at" value="{{ submissions_close_local }}" required class="input">
+          <span class="field-help">Must be after submissions open.</span>
         </div>
       </div>
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem;">
-        <div>
-          <label style="display: block; font-size: 0.875rem; font-weight: 600; color: #334155; margin-bottom: 0.375rem;">Voting Opens At (optional)</label>
-          <input type="text" name="voting_opens_at" value="{% if event.voting_opens_at %}{{ event.voting_opens_at|date:'c' }}{% endif %}" placeholder="2026-11-01T00:00:00Z"
-                 style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.375rem; font-size: 0.875rem;">
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="edit-vote-open" class="field-label">Voting opens (UTC, optional)</label>
+          <input type="datetime-local" id="edit-vote-open" name="voting_opens_at" value="{{ voting_opens_local }}" class="input">
         </div>
-        <div>
-          <label style="display: block; font-size: 0.875rem; font-weight: 600; color: #334155; margin-bottom: 0.375rem;">Voting Closes At (optional)</label>
-          <input type="text" name="voting_closes_at" value="{% if event.voting_closes_at %}{{ event.voting_closes_at|date:'c' }}{% endif %}" placeholder="2026-11-05T23:59:59Z"
-                 style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.375rem; font-size: 0.875rem;">
+        <div class="field">
+          <label for="edit-vote-close" class="field-label">Voting closes (UTC, optional)</label>
+          <input type="datetime-local" id="edit-vote-close" name="voting_closes_at" value="{{ voting_closes_local }}" class="input">
         </div>
       </div>
 
-      <h2 style="font-size: 1.125rem; margin: 1.5rem 0 0.75rem;">Public voting</h2>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem;">
-        <div>
-          <label style="display: block; font-size: 0.875rem; font-weight: 600; color: #334155; margin-bottom: 0.375rem;">Voter access</label>
-          <select name="voting_access" style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.375rem;">
+      <h2 class="sub-heading sub-section">Public voting</h2>
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="edit-voting-access" class="field-label">Voter access</label>
+          <select id="edit-voting-access" name="voting_access" class="select">
             <option value="OPEN" {% if event.voting_access == 'OPEN' %}selected{% endif %}>Open link</option>
             <option value="AUTH" {% if event.voting_access == 'AUTH' %}selected{% endif %}>Signed-in users</option>
           </select>
-          <span style="font-size: 0.75rem; color: #64748b;">Email-gated voting is not available while offline.</span>
+          <span class="field-help">Email-gated voting is not available while offline.</span>
         </div>
-        <div>
-          <label style="display: block; font-size: 0.875rem; font-weight: 600; color: #334155; margin-bottom: 0.375rem;">Vote budget per voter</label>
-          <input type="number" name="votes_per_voter" min="0" value="{{ event.votes_per_voter|default_if_none:'' }}" placeholder="No cap"
-                 style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.375rem; font-size: 0.875rem;">
-          <span style="font-size: 0.75rem; color: #64748b;">Blank means one vote per project with no total budget. Withdrawing frees one vote.</span>
+        <div class="field">
+          <label for="edit-votes-per-voter" class="field-label">Vote budget per voter</label>
+          <input type="number" id="edit-votes-per-voter" name="votes_per_voter" min="0" value="{{ event.votes_per_voter|default_if_none:'' }}" placeholder="No cap" class="input">
+          <span class="field-help">Blank means one vote per project with no total budget. Withdrawing frees one vote.</span>
         </div>
       </div>
 
-      <div style="display: flex; gap: 0.75rem;">
-        <button type="submit" class="btn btn-primary" style="padding: 0.625rem 1.25rem; font-size: 0.9375rem; font-weight: 600;">
-          Save Changes
-        </button>
-        <a href="/organizer/events" class="btn btn-secondary" style="padding: 0.625rem 1.25rem; font-size: 0.9375rem;">
-          Cancel
-        </a>
+      <div class="action-bar">
+        <button type="submit" class="btn btn-primary">Save changes</button>
+        <a href="/organizer/events" class="btn btn-secondary">Cancel</a>
       </div>
     </form>
   </div>
+</section>
 
-  <section class="detail-section" style="margin-top: var(--space-lg);">
-    <h2>Voting window actions</h2>
-    <p class="form-help">These actions update the voting window only; the submissions deadline is unchanged.</p>
-    <div class="form-actions">
+<section class="section-block" aria-labelledby="heading-voting-actions">
+  <div class="section-head">
+    <h2 id="heading-voting-actions">Voting window actions</h2>
+  </div>
+  <div class="panel stack">
+    <p class="field-help">These actions update the voting window only. The submissions deadline stays unchanged.</p>
+    <div class="row-actions">
       <form method="post" action="{% url 'organizer_voting_open_now' event.id %}">
-        {% csrf_token %}<button class="btn btn-primary" type="submit">Open voting now</button>
+        {% csrf_token %}
+        <button class="btn btn-primary" type="submit">Open voting now</button>
       </form>
       <form method="post" action="{% url 'organizer_voting_close_now' event.id %}">
-        {% csrf_token %}<button class="btn btn-secondary" type="submit">Close voting now</button>
+        {% csrf_token %}
+        <button class="btn btn-secondary" type="submit">Close voting now</button>
       </form>
     </div>
-  </section>
-</div>
+  </div>
+</section>
 {% endblock %}

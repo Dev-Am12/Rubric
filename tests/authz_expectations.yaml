@@ -138,8 +138,8 @@ organizer_progress_page:
   method: GET
   auth: organizer
   note: >
-    Organizer progress dashboard UI. Shows project review
-    completion numbers.
+    Redirects HTML requests to /organizer (302 for organizer).
+    Returns JSON summary when Accept: application/json is sent.
 
 organizer_dashboard:
   declared: true

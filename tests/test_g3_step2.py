@@ -308,13 +308,10 @@ class G3Step2JudgeUITests(TestCase):
     # -----------------------------------------------------------------------
 
     def test_organizer_progress_accessible_only_to_organizer(self):
-        """Organizer accesses /organizer/progress with 200; judges and participants get 403."""
-        # Organizer gets 200 HTML
+        """Organizer HTML GET on /organizer/progress redirects to /organizer; judges and participants get 403."""
+        # Organizer gets 302 redirect to dashboard
         org_resp = self.client.get(reverse('organizer_progress_page'), **self._headers('organizer'))
-        self.assertEqual(org_resp.status_code, 200)
-        self.assertContains(org_resp, 'Event Judging Progress')
-        self.assertContains(org_resp, 'Completed Projects')
-        self.assertContains(org_resp, 'Total Projects')
+        self.assertRedirects(org_resp, reverse('organizer_dashboard'))
 
         # Organizer gets JSON with Accept header
         org_json_resp = self.client.get(

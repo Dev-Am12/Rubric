@@ -1,273 +1,198 @@
 {% extends "base.html" %}
 
-{% block title %}Manage Judges — {{ event.name }} — Rubric{% endblock %}
+{% block title %}Judges — {{ event.name }} — Rubric{% endblock %}
 
 {% block content %}
-<div style="max-width: 1000px; margin: 2rem auto; padding: 0 1rem;">
-  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
-    <div>
-      <a href="/organizer" style="font-size: 0.875rem; color: var(--text-secondary, #64748b); text-decoration: none;">&larr; Back to Dashboard</a>
-      <h1 style="font-size: 2rem; font-weight: 800; margin: 0.5rem 0 0.25rem 0; color: var(--text-primary, #0f172a);">
-        Judge Management
-      </h1>
-      <p style="margin: 0; color: var(--text-secondary, #64748b); font-size: 0.9375rem;">
-        Event: <strong>{{ event.name }}</strong> ({{ event.slug }})
-      </p>
-    </div>
-    <div style="display: flex; gap: 0.5rem;">
-      <a href="/organizer/events" class="btn" style="padding: 0.5rem 1rem; border: 1px solid var(--border-color, #cbd5e1); border-radius: 8px; text-decoration: none; color: var(--text-secondary, #475569); font-size: 0.875rem; font-weight: 500;">Events</a>
-      <a href="/organizer/rubric" class="btn" style="padding: 0.5rem 1rem; border: 1px solid var(--border-color, #cbd5e1); border-radius: 8px; text-decoration: none; color: var(--text-secondary, #475569); font-size: 0.875rem; font-weight: 500;">Rubric</a>
+<div class="page-header">
+  <div class="page-header-text">
+    <p class="page-back"><a href="/organizer">&larr; Back to dashboard</a></p>
+    <h1 class="page-title">Judge Management</h1>
+    <p class="page-subtitle">Event: <strong>{{ event.name }}</strong> <span class="mono muted">({{ event.slug }})</span></p>
+  </div>
+  <div class="page-header-actions">
+    <a href="/organizer/events" class="btn btn-secondary">Events</a>
+    <a href="/organizer/rubric" class="btn btn-secondary">Scoring rubric</a>
+  </div>
+</div>
+
+{% if new_invite_url %}
+  <div class="notice notice-ok stack" role="status">
+    <p><strong>Judge Invite Link Generated for {{ new_invite_email }}</strong></p>
+    <p class="field-help">This deployment does not send email. Copy this one-time link now and share it directly with the judge. It will not be shown again.</p>
+    <div class="copy-row">
+      <input type="text" id="new-invite-link" value="{{ new_invite_url }}" readonly class="input mono" aria-label="Judge invite link">
+      <button type="button" class="btn btn-secondary" onclick="navigator.clipboard.writeText(document.getElementById('new-invite-link').value); this.textContent='Copied'; setTimeout(() => { this.textContent='Copy link'; }, 2000);">
+        Copy link
+      </button>
     </div>
   </div>
+{% endif %}
 
-  <!-- One-Time Generated Link Alert -->
-  {% if new_invite_url %}
-    <div style="background: #eff6ff; border: 2px solid #3b82f6; border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
-      <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
-        <span style="font-size: 1.25rem;">🔗</span>
-        <h2 style="font-size: 1.125rem; font-weight: 700; color: #1e3a8a; margin: 0;">
-          Judge Invite Link Generated for {{ new_invite_email }}
-        </h2>
-      </div>
-      <p style="margin: 0 0 1rem 0; font-size: 0.875rem; color: #1e40af;">
-        <strong>Important:</strong> Because this deployment is offline, no email has been sent. Copy this link now and send it directly to the judge. <em>For security, the raw token will not be displayed again.</em>
-      </p>
-      <div style="display: flex; gap: 0.5rem;">
-        <input
-          type="text"
-          id="new-invite-link"
-          value="{{ new_invite_url }}"
-          readonly
-          style="flex: 1; padding: 0.75rem 1rem; border: 1px solid #93c5fd; border-radius: 8px; font-family: monospace; font-size: 0.9375rem; background: #ffffff; color: #1e293b;"
-        >
-        <button
-          type="button"
-          onclick="navigator.clipboard.writeText('{{ new_invite_url }}'); this.innerText='Copied!'; setTimeout(() => this.innerText='Copy Link', 2000);"
-          style="padding: 0.75rem 1.25rem; background: #2563eb; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; white-space: nowrap;"
-        >
-          Copy Link
-        </button>
-      </div>
-    </div>
-  {% endif %}
+{% if error_message %}
+  <div class="notice notice-danger" role="alert">{{ error_message }}</div>
+{% endif %}
 
-  {% if error_message %}
-    <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 0.875rem 1rem; border-radius: 8px; margin-bottom: 2rem; font-size: 0.9375rem;">
-      {{ error_message }}
-    </div>
-  {% endif %}
-
-  <!-- Invite New Judge Card -->
-  <div style="background: var(--card-bg, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 12px; padding: 1.75rem; margin-bottom: 2.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-    <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary, #0f172a); margin: 0 0 0.5rem 0;">
-      Invite a New Judge
-    </h2>
-    <p style="margin: 0 0 1.25rem 0; font-size: 0.875rem; color: var(--text-secondary, #64748b);">
-      Create a 14-day one-time invitation link. The judge must register or log in with the specified email address to accept.
-    </p>
-
+<section class="section-block" aria-labelledby="heading-invite-judge">
+  <div class="section-head">
+    <h2 id="heading-invite-judge">Invite a judge</h2>
+  </div>
+  <div class="panel form-panel">
+    <p class="field-help form-intro">Create a 14-day one-time invite link. The judge must sign in or register with that email address to accept.</p>
     <form method="POST" action="/organizer/judges">
       {% csrf_token %}
-      <div style="margin-bottom: 1.25rem;">
-        <label for="judge-email" style="display: block; font-size: 0.875rem; font-weight: 600; color: var(--text-primary, #0f172a); margin-bottom: 0.375rem;">
-          Judge Email Address <span style="color: #ef4444;">*</span>
-        </label>
-        <input
-          type="email"
-          id="judge-email"
-          name="email"
-          required
-          placeholder="judge@example.org"
-          style="width: 100%; max-width: 450px; padding: 0.625rem 0.875rem; border: 1px solid var(--border-color, #cbd5e1); border-radius: 8px; font-size: 0.9375rem; box-sizing: border-box;"
-        >
+      <div class="field">
+        <label for="judge-email" class="field-label">Judge email address</label>
+        <input type="email" id="judge-email" name="email" required placeholder="judge@example.org" class="input">
       </div>
 
-      <div style="margin-bottom: 1.5rem;">
-        <label style="display: block; font-size: 0.875rem; font-weight: 600; color: var(--text-primary, #0f172a); margin-bottom: 0.375rem;">
-          Track Eligibilities (Optional)
-        </label>
-        <p style="margin: 0 0 0.5rem 0; font-size: 0.8125rem; color: var(--text-secondary, #64748b);">
-          Leave blank to allow reviewing projects from all tracks, or select specific tracks:
-        </p>
-        <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+      <div class="field">
+        <span class="field-label">Track eligibility (optional)</span>
+        <p class="field-help">Leave all unchecked to allow reviewing projects in every track.</p>
+        <div class="checkbox-grid">
           {% for track in tracks %}
-            <label style="display: flex; align-items: center; gap: 0.375rem; font-size: 0.875rem; background: #f8fafc; border: 1px solid #e2e8f0; padding: 0.375rem 0.75rem; border-radius: 6px; cursor: pointer;">
+            <label class="checkbox-pill">
               <input type="checkbox" name="tracks" value="{{ track.pk }}">
               <span>{{ track.name }}</span>
             </label>
           {% empty %}
-            <span style="font-size: 0.875rem; color: var(--text-secondary, #64748b);">No tracks configured for this event.</span>
+            <span class="muted">No tracks configured for this event.</span>
           {% endfor %}
         </div>
       </div>
 
-      <button type="submit" class="btn btn-primary" style="padding: 0.625rem 1.25rem; background: var(--accent, #2563eb); color: white; border: none; border-radius: 8px; font-weight: 600; font-size: 0.875rem; cursor: pointer;">
-        Generate Judge Invite Link
-      </button>
+      <div class="action-bar">
+        <button type="submit" class="btn btn-primary">Generate invite link</button>
+      </div>
     </form>
   </div>
+</section>
 
-  <!-- Invitation History Table -->
-  <div style="background: var(--card-bg, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 12px; padding: 1.75rem; margin-bottom: 2.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-    <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary, #0f172a); margin: 0 0 1rem 0;">
-      Judge Invitations ({{ invites|length }})
-    </h2>
-    <div style="border: 1px solid var(--border-color, #e2e8f0); border-radius: 8px; overflow-x: auto;">
-      <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem;">
-        <thead>
-          <tr style="background: #f8fafc; border-bottom: 1px solid var(--border-color, #e2e8f0); color: var(--text-secondary, #475569);">
-            <th style="padding: 0.75rem 1rem; font-weight: 600;">Email</th>
-            <th style="padding: 0.75rem 1rem; font-weight: 600;">Tracks</th>
-            <th style="padding: 0.75rem 1rem; font-weight: 600;">Status</th>
-            <th style="padding: 0.75rem 1rem; font-weight: 600;">Created</th>
-            <th style="padding: 0.75rem 1rem; font-weight: 600;">Expires</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for inv in invites %}
-            <tr style="border-bottom: 1px solid var(--border-color, #f1f5f9);">
-              <td style="padding: 0.75rem 1rem; font-weight: 600; color: var(--text-primary, #0f172a);">
-                {{ inv.email }}
-              </td>
-              <td style="padding: 0.75rem 1rem; color: var(--text-secondary, #64748b);">
+<section class="section-block" aria-labelledby="heading-invites-list">
+  <div class="section-head">
+    <h2 id="heading-invites-list">Invitations ({{ invites|length }})</h2>
+  </div>
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Email</th>
+          <th scope="col">Tracks</th>
+          <th scope="col">Status</th>
+          <th scope="col">Created (UTC)</th>
+          <th scope="col">Expires (UTC)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in invites %}
+          <tr>
+            <td><strong>{{ inv.email }}</strong></td>
+            <td>
+              <div class="tag-list">
                 {% for t in inv.tracks.all %}
-                  <span style="display: inline-block; font-size: 0.75rem; background: #e2e8f0; color: #334155; padding: 0.125rem 0.375rem; border-radius: 4px; margin-right: 0.25rem;">{{ t.name }}</span>
+                  <span class="badge badge-neutral">{{ t.name }}</span>
                 {% empty %}
-                  <span style="font-size: 0.75rem; color: #94a3b8;">All Tracks</span>
+                  <span class="muted">All tracks</span>
                 {% endfor %}
-              </td>
-              <td style="padding: 0.75rem 1rem;">
-                {% if inv.accepted_at %}
-                  <span style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; color: #166534; background: #dcfce7; padding: 0.25rem 0.5rem; border-radius: 9999px;">
-                    ✓ Accepted ({{ inv.accepted_at|date:"M j, Y" }})
-                  </span>
-                {% elif inv.is_expired %}
-                  <span style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; color: #991b1b; background: #fee2e2; padding: 0.25rem 0.5rem; border-radius: 9999px;">
-                    Expired
-                  </span>
-                {% else %}
-                  <span style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; color: #854d0e; background: #fef9c3; padding: 0.25rem 0.5rem; border-radius: 9999px;">
-                    Pending
-                  </span>
-                {% endif %}
-              </td>
-              <td style="padding: 0.75rem 1rem; color: var(--text-secondary, #64748b);">
-                {{ inv.created_at|date:"M j, Y H:i" }}
-              </td>
-              <td style="padding: 0.75rem 1rem; color: var(--text-secondary, #64748b);">
-                {{ inv.expires_at|date:"M j, Y" }}
-              </td>
-            </tr>
-          {% empty %}
-            <tr>
-              <td colspan="5" style="padding: 1.5rem; text-align: center; color: var(--text-secondary, #64748b);">
-                No judge invitations issued yet.
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+              </div>
+            </td>
+            <td>
+              {% if inv.accepted_at %}
+                <span class="badge badge-ok">Accepted ({{ inv.accepted_at|date:"M j, Y" }})</span>
+              {% elif inv.is_expired %}
+                <span class="badge badge-danger">Expired</span>
+              {% else %}
+                <span class="badge badge-warn">Pending</span>
+              {% endif %}
+            </td>
+            <td class="muted">{{ inv.created_at|date:"M j, Y H:i" }}</td>
+            <td class="muted">{{ inv.expires_at|date:"M j, Y" }}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5" class="muted">No judge invitations issued yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if new_reset_url %}
+  <div class="notice notice-ok stack" role="status">
+    <p><strong>Password reset link generated for {{ new_reset_email }}</strong></p>
+    <p class="field-help">Copy this one-time, 24-hour link now and share it directly with the account holder. It will not be shown again.</p>
+    <div class="copy-row">
+      <input type="text" id="new-reset-link" value="{{ new_reset_url }}" readonly class="input mono" aria-label="Password reset link">
+      <button type="button" class="btn btn-secondary" onclick="navigator.clipboard.writeText(document.getElementById('new-reset-link').value); this.textContent='Copied'; setTimeout(() => { this.textContent='Copy link'; }, 2000);">
+        Copy link
+      </button>
     </div>
   </div>
+{% endif %}
 
-  <!-- One-Time Password Reset Link Alert -->
-  {% if new_reset_url %}
-    <div style="background: #eff6ff; border: 2px solid #3b82f6; border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem;">
-      <h2 style="font-size: 1.125rem; font-weight: 700; color: #1e3a8a; margin: 0 0 0.5rem 0;">
-        Password Reset Link Generated for {{ new_reset_email }}
-      </h2>
-      <p style="margin: 0 0 1rem 0; font-size: 0.875rem; color: #1e40af;">
-        <strong>Important:</strong> Copy this one-time, 24-hour link now and share it directly with the user. <em>It will not be shown again.</em>
-      </p>
-      <input
-        type="text"
-        id="new-reset-link"
-        value="{{ new_reset_url }}"
-        readonly
-        style="width: 100%; padding: 0.75rem 1rem; border: 1px solid #93c5fd; border-radius: 8px; font-family: monospace; font-size: 0.9375rem; background: #ffffff; color: #1e293b; box-sizing: border-box;"
-      >
-    </div>
-  {% endif %}
+{% if reset_error_message %}
+  <div class="notice notice-danger" role="alert">{{ reset_error_message }}</div>
+{% endif %}
 
-  {% if reset_error_message %}
-    <div role="alert" style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 0.875rem 1rem; border-radius: 8px; margin-bottom: 2rem; font-size: 0.9375rem;">
-      {{ reset_error_message }}
-    </div>
-  {% endif %}
-
-  <!-- Password Reset Card -->
-  <div style="background: var(--card-bg, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 12px; padding: 1.75rem; margin-bottom: 2.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-    <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary, #0f172a); margin: 0 0 0.5rem 0;">
-      Password Reset Link
-    </h2>
-    <p style="margin: 0 0 1.25rem 0; font-size: 0.875rem; color: var(--text-secondary, #64748b);">
-      Generate a one-time, 24-hour link for a participant or judge of this event. Not allowed for organizers.
-    </p>
+<section class="section-block" aria-labelledby="heading-password-reset">
+  <div class="section-head">
+    <h2 id="heading-password-reset">Password reset link</h2>
+  </div>
+  <div class="panel form-panel">
+    <p class="field-help form-intro">Generate a one-time, 24-hour link for a participant or judge of this event. Not allowed for organizers.</p>
     <form method="POST" action="{% url 'organizer_password_reset_create' %}">
       {% csrf_token %}
-      <div style="margin-bottom: 1rem;">
-        <label for="reset-email" style="display: block; font-size: 0.875rem; font-weight: 600; color: var(--text-primary, #0f172a); margin-bottom: 0.375rem;">
-          Account Email Address <span style="color: #ef4444;">*</span>
-        </label>
-        <input
-          type="email"
-          id="reset-email"
-          name="email"
-          required
-          placeholder="user@example.org"
-          style="width: 100%; max-width: 450px; padding: 0.625rem 0.875rem; border: 1px solid var(--border-color, #cbd5e1); border-radius: 8px; font-size: 0.9375rem; box-sizing: border-box;"
-        >
+      <div class="field">
+        <label for="reset-email" class="field-label">Account email address</label>
+        <input type="email" id="reset-email" name="email" required placeholder="user@example.org" class="input">
       </div>
-      <button type="submit" class="btn btn-secondary">
-        Generate Reset Link
-      </button>
+      <div class="action-bar">
+        <button type="submit" class="btn btn-secondary">Generate reset link</button>
+      </div>
     </form>
   </div>
+</section>
 
-  <!-- Active Judges List -->
-  <div style="background: var(--card-bg, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 12px; padding: 1.75rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-    <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary, #0f172a); margin: 0 0 1rem 0;">
-      Active Judges for this Event ({{ accepted_judges|length }})
-    </h2>
-    <div style="border: 1px solid var(--border-color, #e2e8f0); border-radius: 8px; overflow-x: auto;">
-      <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem;">
-        <thead>
-          <tr style="background: #f8fafc; border-bottom: 1px solid var(--border-color, #e2e8f0); color: var(--text-secondary, #475569);">
-            <th style="padding: 0.75rem 1rem; font-weight: 600;">Judge</th>
-            <th style="padding: 0.75rem 1rem; font-weight: 600;">Email</th>
-            <th style="padding: 0.75rem 1rem; font-weight: 600;">Track Eligibility</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for m in accepted_judges %}
-            <tr style="border-bottom: 1px solid var(--border-color, #f1f5f9);">
-              <td style="padding: 0.75rem 1rem; font-weight: 600; color: var(--text-primary, #0f172a);">
-                {{ m.user.display_name|default:m.user.email }}
-                {% if m.user.external_id %}
-                  <span style="font-size: 0.6875rem; font-family: monospace; background: #e0e7ff; color: #3730a3; padding: 0.125rem 0.375rem; border-radius: 4px; margin-left: 0.25rem;">{{ m.user.external_id }}</span>
-                {% endif %}
-              </td>
-              <td style="padding: 0.75rem 1rem; color: var(--text-secondary, #64748b);">
-                {{ m.user.email }}
-              </td>
-              <td style="padding: 0.75rem 1rem; color: var(--text-secondary, #64748b);">
-                {% for el in m.track_eligibilities.all %}
-                  <span style="display: inline-block; font-size: 0.75rem; background: #e2e8f0; color: #334155; padding: 0.125rem 0.375rem; border-radius: 4px; margin-right: 0.25rem;">{{ el.track.name }}</span>
-                {% empty %}
-                  <span style="font-size: 0.75rem; color: #94a3b8;">All Tracks</span>
-                {% endfor %}
-              </td>
-            </tr>
-          {% empty %}
-            <tr>
-              <td colspan="3" style="padding: 1.5rem; text-align: center; color: var(--text-secondary, #64748b);">
-                No active judges yet.
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
+<section class="section-block" aria-labelledby="heading-active-judges">
+  <div class="section-head">
+    <h2 id="heading-active-judges">Active judges ({{ accepted_judges|length }})</h2>
   </div>
-</div>
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Judge</th>
+          <th scope="col">Email</th>
+          <th scope="col">Track eligibility</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in accepted_judges %}
+          <tr>
+            <td>
+              <strong>{{ m.user.display_name|default:m.user.email }}</strong>
+              {% if m.user.external_id %}
+                <span class="mono muted"> {{ m.user.external_id }}</span>
+              {% endif %}
+            </td>
+            <td class="muted">{{ m.user.email }}</td>
+            <td>
+              <div class="tag-list">
+                {% for el in m.track_eligibilities.all %}
+                  <span class="badge badge-neutral">{{ el.track.name }}</span>
+                {% empty %}
+                  <span class="muted">All tracks</span>
+                {% endfor %}
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="3" class="muted">No active judges yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 {% endblock %}
