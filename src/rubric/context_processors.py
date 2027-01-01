@@ -4,6 +4,7 @@ from django.urls import reverse
 
 from events.services import current_event
 from judging.models import NormalizationRun
+from rubric.demo_mode import is_demo_mode
 from services.voting import _closed_for_public_results, voting_is_open
 from teams.models import TeamMembership
 
@@ -133,4 +134,5 @@ def navigation(request):
         "nav_login_current": _is_current_path(current_path, reverse("login")),
         "theme_preference": theme,
         "html_theme_attr": theme if theme in ("light", "dark") else "",
+        "demo_mode": is_demo_mode(),
     }

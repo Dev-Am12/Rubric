@@ -17,6 +17,7 @@ from accounts.actors import require_event_role
 from accounts.models import AuthAttempt, AuthToken, EventMembership, EventRole, PasswordResetToken, User
 from events.models import Event
 from events.services import current_event
+from rubric.demo_mode import DEMO_ACCOUNTS, DEMO_EVENT_SLUG, is_demo_mode, refuse_in_demo
 from services import audit
 
 
@@ -36,6 +37,7 @@ def register(email, password, display_name="", event=None):
     associates event participant membership, creates a session token, and records
     an audit log entry.
     """
+    refuse_in_demo("Registration")
     if not email or not isinstance(email, str) or not email.strip():
         raise ValueError("A valid email address is required.")
     email = email.strip().lower()
@@ -112,6 +114,44 @@ def login(email, password):
         )
 
     return user, raw_token
+
+
+def login_as_demo(role, event=None):
+    """Create a normal session token for a pre-seeded demo persona.
+
+    Raises LookupError unless RUBRIC_DEMO_MODE is enabled, the current event is
+    rubric-demo, and the requested persona exists (and is not a site admin).
+    """
+    if not is_demo_mode():
+        raise LookupError("Demo login is not available.")
+
+    curr = event or current_event()
+    if curr is None or curr.slug != DEMO_EVENT_SLUG:
+        raise LookupError("Demo event is not active.")
+
+    account_spec = DEMO_ACCOUNTS.get(role)
+    if account_spec is None:
+        raise LookupError("Unknown demo role.")
+
+    email, redirect_url = account_spec
+    user = User.objects.filter(email__iexact=email).first()
+    if user is None or user.is_site_admin:
+        raise LookupError("Demo account is unavailable.")
+
+    with transaction.atomic():
+        _, raw_token = AuthToken.create_token(user=user, label="session")
+        audit.record(
+            user,
+            "user.demo_login",
+            user,
+            {
+                "role": role,
+                "email": user.email,
+                "event_slug": curr.slug,
+            },
+        )
+
+    return user, raw_token, redirect_url
 
 
 def logout(raw_token):
@@ -191,6 +231,7 @@ def create_password_reset_token(actor, event, email):
     Stores only the SHA-256 hash of the raw token; never logs the raw token or hash.
     """
     require_event_role(actor, event, EventRole.ORGANIZER)
+    refuse_in_demo("Password reset links")
 
     email = (email or "").strip().lower()
     if not email or "@" not in email:
@@ -265,6 +306,7 @@ def get_password_reset_token(raw_token):
 
 def use_password_reset_token(raw_token, new_password):
     """Consume a one-time reset token, set the user's new password, and revoke all existing sessions."""
+    refuse_in_demo("Password reset links")
     if not new_password or not isinstance(new_password, str) or len(new_password) < MIN_PASSWORD_LENGTH:
         raise ValueError(f"Password must be at least {MIN_PASSWORD_LENGTH} characters long.")
     if not raw_token or not isinstance(raw_token, str):

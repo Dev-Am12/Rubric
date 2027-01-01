@@ -8,6 +8,7 @@ from accounts.views import (
     register_view,
     login_view,
     logout_view,
+    demo_login_view,
     password_reset_confirm_view,
 )
 from api.views import (
@@ -83,6 +84,7 @@ urlpatterns = [
     path('', landing_page_view, name='landing_page'),
     path('how-scoring-works', how_scoring_works_view, name='how_scoring_works'),
     path('theme', set_theme_view, name='set_theme'),
+    path('demo/login/<slug:role>', demo_login_view, name='demo_login'),
 
     # -----------------------------------------------------------------------
     # Judging & Organizer UI routes

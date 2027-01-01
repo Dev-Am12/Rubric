@@ -399,6 +399,8 @@ def create_judge_invite(actor, event, email, track_ids=None):
     Returns (invite, raw_token).
     """
     require_event_role(actor, event, EventRole.ORGANIZER)
+    from rubric.demo_mode import refuse_in_demo
+    refuse_in_demo("Judge invites")
 
     email = (email or '').strip().lower()
     if not email or '@' not in email:
@@ -469,6 +471,8 @@ def accept_judge_invite(actor, raw_token):
     Audit-logs the acceptance.
     """
     require(actor, not actor.is_anonymous)
+    from rubric.demo_mode import refuse_in_demo
+    refuse_in_demo("Judge invites")
 
     invite = get_judge_invite(raw_token)
     if not invite:

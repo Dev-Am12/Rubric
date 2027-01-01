@@ -546,3 +546,15 @@ set_theme:
     judge: 302 with rubric_theme cookie updated
     organizer: 302 with rubric_theme cookie updated
   note: Saves System/Light/Dark preference in a cookie for server-side data-theme rendering.
+
+demo_login:
+  declared: true
+  path: /demo/login/{role}
+  method: POST
+  auth: public (demo mode only; CSRF and rate limit enforced)
+  personas:
+    anonymous: 404 outside demo mode; 302 with session cookie in demo mode when rubric-demo is current (429 when rate limited)
+    participant: 404 outside demo mode; 302 in demo mode
+    judge: 404 outside demo mode; 302 in demo mode
+    organizer: 404 outside demo mode; 302 in demo mode
+  note: Starts a normal session for organizer, judge, or participant only when RUBRIC_DEMO_MODE is enabled and rubric-demo is current.

@@ -48,6 +48,10 @@
     </nav>
   </header>
 
+  {% if demo_mode %}
+    <div class="demo-banner" role="status">Demo: data resets nightly.</div>
+  {% endif %}
+
   <main id="main-content" class="main-content" tabindex="-1">
     {% block content %}{% endblock %}
   </main>

@@ -152,14 +152,34 @@ def organizer_event_dates_view(request, event_id):
 @require_POST
 def organizer_open_voting_now_view(request, event_id):
     event = get_object_or_404(Event, pk=event_id)
-    voting_services.open_voting_now(request.actor, event)
+    try:
+        voting_services.open_voting_now(request.actor, event)
+    except ValueError as exc:
+        return render(request, "organizer/event_dates.html", {
+            "event": event,
+            "error_message": str(exc),
+            "submissions_open_local": _format_dt_local_utc(event.submissions_open_at),
+            "submissions_close_local": _format_dt_local_utc(event.submissions_close_at),
+            "voting_opens_local": _format_dt_local_utc(event.voting_opens_at),
+            "voting_closes_local": _format_dt_local_utc(event.voting_closes_at),
+        }, status=400)
     return redirect('organizer_event_dates', event_id=event.pk)
 
 
 @require_POST
 def organizer_close_voting_now_view(request, event_id):
     event = get_object_or_404(Event, pk=event_id)
-    voting_services.close_voting_now(request.actor, event)
+    try:
+        voting_services.close_voting_now(request.actor, event)
+    except ValueError as exc:
+        return render(request, "organizer/event_dates.html", {
+            "event": event,
+            "error_message": str(exc),
+            "submissions_open_local": _format_dt_local_utc(event.submissions_open_at),
+            "submissions_close_local": _format_dt_local_utc(event.submissions_close_at),
+            "voting_opens_local": _format_dt_local_utc(event.voting_opens_at),
+            "voting_closes_local": _format_dt_local_utc(event.voting_closes_at),
+        }, status=400)
     return redirect('organizer_event_dates', event_id=event.pk)
 
 
@@ -211,8 +231,13 @@ def organizer_event_track_edit_view(request, event_id, track_id):
 
     try:
         events_services.update_track(request.actor, track, name=name, external_id=external_id)
-    except ValueError:
-        pass
+    except ValueError as exc:
+        tracks = event.tracks.all().order_by('name')
+        return render(request, "organizer/event_tracks.html", {
+            "event": event,
+            "tracks": tracks,
+            "error_message": str(exc),
+        }, status=400)
 
     return redirect(reverse('organizer_event_tracks', args=[event.pk]))
 
@@ -265,8 +290,13 @@ def organizer_event_prize_edit_view(request, event_id, prize_id):
 
     try:
         events_services.update_prize(request.actor, prize, rank_label=rank_label, description=description)
-    except ValueError:
-        pass
+    except ValueError as exc:
+        prizes = event.prizes.all().order_by('id')
+        return render(request, "organizer/event_prizes.html", {
+            "event": event,
+            "prizes": prizes,
+            "error_message": str(exc),
+        }, status=400)
 
     return redirect(reverse('organizer_event_prizes', args=[event.pk]))
 
@@ -280,6 +310,18 @@ def organizer_event_make_current_view(request, event_id):
     event = get_object_or_404(Event, pk=event_id)
     require_event_role(request.actor, event, EventRole.ORGANIZER)
 
-    events_services.set_current_event(request.actor, event)
+    try:
+        events_services.set_current_event(request.actor, event)
+    except ValueError as exc:
+        events = list(Event.objects.prefetch_related('tracks', 'prizes').order_by('-is_current', '-id'))
+        for ev in events:
+            ev.submissions_close_utc_display = (
+                ev.submissions_close_at.astimezone(dt_timezone.utc).strftime('%b %d, %Y, %H:%M UTC')
+                if ev.submissions_close_at else ''
+            )
+        return render(request, "organizer/events_list.html", {
+            "events": events,
+            "error_message": str(exc),
+        }, status=400)
 
     return redirect(f"{reverse('organizer_events')}?switched={event.slug}")

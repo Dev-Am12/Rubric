@@ -16,6 +16,22 @@
     {% endif %}
     <a href="{% url 'how_scoring_works' %}" class="btn btn-quiet">How scoring works</a>
   </div>
+  {% if demo_mode_active %}
+    <div class="demo-try-row" aria-label="Try the demo">
+      <form method="post" action="{% url 'demo_login' role='organizer' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-secondary" id="demo-login-organizer">Try as organizer</button>
+      </form>
+      <form method="post" action="{% url 'demo_login' role='judge' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-secondary" id="demo-login-judge">Try as judge</button>
+      </form>
+      <form method="post" action="{% url 'demo_login' role='participant' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-secondary" id="demo-login-participant">Try as participant</button>
+      </form>
+    </div>
+  {% endif %}
 </section>
 
 {% if published_run and top_standings %}

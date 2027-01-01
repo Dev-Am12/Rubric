@@ -12,6 +12,7 @@ from django.utils.text import slugify
 from accounts.actors import require, require_event_role, PermissionDenied
 from accounts.models import EventMembership, EventRole
 from events.models import Event, Track, Prize, VotingAccess
+from rubric.demo_mode import refuse_in_demo
 
 
 def current_event():
@@ -74,6 +75,7 @@ def create_event(
     Creating an event NEVER auto-switches is_current.
     """
     require(actor, actor.is_organizer or actor.is_site_admin)
+    refuse_in_demo("Creating events")
 
     if name is None and slug is not None:
         name = slug
@@ -156,6 +158,7 @@ def update_event(
     else:
         event = Event.objects.get(slug=str(event_or_id))
     require_event_role(actor, event, EventRole.ORGANIZER)
+    refuse_in_demo("Editing events")
 
     before = {
         'name': event.name,
@@ -271,6 +274,7 @@ def set_current_event(actor, event_or_id):
     else:
         target = Event.objects.get(slug=str(event_or_id))
     require_event_role(actor, target, EventRole.ORGANIZER)
+    refuse_in_demo("Switching the current event")
 
     from django.db import transaction
     from services import audit
@@ -344,6 +348,7 @@ def create_track(
         raise ValueError("Event is required to create a track.")
 
     require_event_role(actor, resolved_event, EventRole.ORGANIZER)
+    refuse_in_demo("Creating tracks")
 
     from django.db import transaction
     from services import audit
@@ -422,6 +427,7 @@ def create_prize(
         raise ValueError("Event is required to create a prize.")
 
     require_event_role(actor, resolved_event, EventRole.ORGANIZER)
+    refuse_in_demo("Creating prizes")
 
     from django.db import transaction
     from services import audit
@@ -451,6 +457,7 @@ def update_track(actor, track_or_id, name=None, external_id=Ellipsis):
     else:
         track = Track.objects.get(pk=track_or_id)
     require_event_role(actor, track.event, EventRole.ORGANIZER)
+    refuse_in_demo("Editing tracks")
 
     before = {
         'name': track.name,
@@ -491,6 +498,7 @@ def update_prize(actor, prize_or_id, rank_label=None, description=None):
     else:
         prize = Prize.objects.get(pk=prize_or_id)
     require_event_role(actor, prize.event, EventRole.ORGANIZER)
+    refuse_in_demo("Editing prizes")
 
     before = {
         'rank_label': prize.rank_label,

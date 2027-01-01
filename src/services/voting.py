@@ -404,11 +404,13 @@ def comment(actor, project, body, *, ip=None, user_agent=None, fingerprint=None)
 
 def _set_voting_window_now(actor, event, *, open_window):
     from services import audit
+    from rubric.demo_mode import refuse_in_demo
 
     event = _event(event)
     with transaction.atomic():
         event = _event_row_for_update(event.pk)
         require(actor, _organizer_for(actor, event))
+        refuse_in_demo("Changing the voting window")
         before = {
             'voting_opens_at': event.voting_opens_at.isoformat() if event.voting_opens_at else None,
             'voting_closes_at': event.voting_closes_at.isoformat() if event.voting_closes_at else None,

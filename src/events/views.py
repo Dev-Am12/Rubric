@@ -6,6 +6,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 
 from events.services import current_event
+from rubric.demo_mode import DEMO_EVENT_SLUG, is_demo_mode
 from services import normalization as norm_services
 
 
@@ -70,6 +71,7 @@ def landing_page_view(request):
         "published_run": published_run,
         "top_standings": top_standings,
         "actor": request.actor,
+        "demo_mode_active": bool(is_demo_mode() and event is not None and event.slug == DEMO_EVENT_SLUG),
     }
     return render(request, "landing.html", context)
 

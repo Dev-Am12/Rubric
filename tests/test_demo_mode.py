@@ -1,15 +1,18 @@
+from datetime import timedelta
 from io import StringIO
 import os
+from pathlib import Path
 
 from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from accounts.actors import Actor
-from accounts.models import AuthToken, EventMembership, EventRole, User
+from accounts.models import AuthAttempt, AuthToken, EventMembership, EventRole, User
+from events import services as events_services
 from events.models import Event, Prize, Track
 from judging.models import (
     AssignmentStatus,
@@ -17,7 +20,10 @@ from judging.models import (
     NormalizationRun,
     NormalizedScore,
 )
+from services import accounts as accounts_services
 from services import assignment as assignment_services
+from services import judging as judging_services
+from services import voting as voting_services
 from submissions.models import Project
 
 
@@ -199,3 +205,275 @@ class DemoModeAndUiTests(TestCase):
         call_command('seed_demo', stdout=StringIO())
         with self.assertRaisesRegex(CommandError, 'PostgreSQL'):
             call_command('reset_demo')
+
+
+class DemoModeFeatureTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_demo', stdout=StringIO())
+        cls.event = Event.objects.get(slug='rubric-demo')
+        cls.organizer = User.objects.get(email='organizer-demo@example.com')
+        cls.judge = User.objects.get(email='judge-demo@example.com')
+        cls.participant = User.objects.get(email='participant-demo@example.com')
+        cls.track = Track.objects.filter(event=cls.event).first()
+        cls.prize = Prize.objects.filter(event=cls.event).first()
+        cls.org_actor = Actor(user=cls.organizer, event=cls.event)
+        cls.participant_actor = Actor(user=cls.participant, event=cls.event)
+
+    def _org_headers(self):
+        _, tok = AuthToken.create_token(self.organizer)
+        return {'HTTP_AUTHORIZATION': f'Bearer {tok}'}
+
+    def _csrf_client(self, secure=False):
+        client = Client(enforce_csrf_checks=True)
+        extra = (
+            {
+                'HTTP_HOST': 'rubric.example.org',
+                'HTTP_ORIGIN': 'https://rubric.example.org',
+                'HTTP_X_FORWARDED_PROTO': 'https',
+            }
+            if secure else {}
+        )
+        resp = client.get('/', **extra)
+        self.assertEqual(resp.status_code, 200)
+        token = client.cookies['csrftoken'].value
+        return client, token, extra
+
+    @override_settings(RUBRIC_DEMO_MODE=False)
+    def test_demo_mode_off_hides_ui_returns_404_and_allows_normal_actions(self):
+        landing = self.client.get('/')
+        self.assertEqual(landing.status_code, 200)
+        self.assertNotContains(landing, 'Demo: data resets nightly.')
+        self.assertNotContains(landing, 'Try as organizer')
+        self.assertNotContains(landing, 'Try as judge')
+        self.assertNotContains(landing, 'Try as participant')
+
+        for role in ('organizer', 'judge', 'participant'):
+            self.assertEqual(self.client.post(reverse('demo_login', args=[role])).status_code, 404)
+            self.assertEqual(self.client.get(reverse('demo_login', args=[role])).status_code, 404)
+
+        # Normal registration, track/prize/event edits, invites, and resets still work.
+        new_user, _ = accounts_services.register('normal@example.org', 'safe-pass-123', 'Normal')
+        self.assertEqual(new_user.email, 'normal@example.org')
+        new_track = events_services.create_track(self.org_actor, event=self.event, name='Normal Track')
+        events_services.update_track(self.org_actor, new_track, name='Normal Track Edited')
+        new_prize = events_services.create_prize(self.org_actor, event=self.event, rank_label='Honorable Mention')
+        events_services.update_prize(self.org_actor, new_prize, description='Nice work')
+        voting_services.close_voting_now(self.org_actor, self.event)
+        voting_services.open_voting_now(self.org_actor, self.event)
+        invite, invite_tok = judging_services.create_judge_invite(self.org_actor, self.event, 'invited@example.org')
+        self.assertIsNotNone(invite.pk)
+        reset_obj, reset_tok = accounts_services.create_password_reset_token(
+            self.org_actor, self.event, self.participant.email,
+        )
+        self.assertIsNotNone(reset_obj.pk)
+        accounts_services.use_password_reset_token(reset_tok, 'new-safe-pass-123')
+        other = events_services.create_event(
+            self.org_actor,
+            name='Other Event',
+            slug='other-event',
+            submissions_close_at=timezone.now() + timedelta(days=5),
+        )
+        events_services.update_event(self.org_actor, other, name='Other Event Updated')
+        events_services.set_current_event(self.org_actor, other)
+        events_services.set_current_event(self.org_actor, self.event)
+        # Accept invite while off
+        invited_user = User.objects.create_user(email='invited@example.org', password='safe-pass-123', display_name='Invited')
+        judging_services.accept_judge_invite(Actor(user=invited_user, event=self.event), invite_tok)
+
+    @override_settings(RUBRIC_DEMO_MODE=True)
+    def test_demo_mode_banner_buttons_csrf_sessions_and_rate_limit(self):
+        landing = self.client.get('/')
+        self.assertEqual(landing.status_code, 200)
+        self.assertContains(landing, 'Demo: data resets nightly.')
+        self.assertContains(landing, 'Try as organizer')
+        self.assertContains(landing, 'Try as judge')
+        self.assertContains(landing, 'Try as participant')
+
+        # Unknown role returns 404 even in demo mode.
+        self.assertEqual(self.client.post(reverse('demo_login', args=['admin'])).status_code, 404)
+
+        # GET on demo login returns 405 in demo mode.
+        self.assertEqual(self.client.get(reverse('demo_login', args=['organizer'])).status_code, 405)
+
+        # Missing CSRF token is refused with 403.
+        csrf_client, csrf_token, _ = self._csrf_client()
+        no_csrf = csrf_client.post(reverse('demo_login', args=['organizer']))
+        self.assertEqual(no_csrf.status_code, 403)
+
+        # Valid CSRF POST creates a normal session for each persona.
+        expected = [
+            ('organizer', '/organizer', 'Organizer dashboard'),
+            ('judge', '/judge/queue', 'My queue'),
+            ('participant', '/my/submissions', 'My submissions'),
+        ]
+        for role, target, marker in expected:
+            c, tok, _ = self._csrf_client()
+            resp = c.post(reverse('demo_login', args=[role]), {'csrfmiddlewaretoken': tok})
+            self.assertEqual(resp.status_code, 302, resp.content[400:1400].decode('utf-8', errors='replace'))
+            self.assertEqual(resp['Location'], target)
+            self.assertIn('session', c.cookies)
+            page = c.get(target)
+            self.assertEqual(page.status_code, 200)
+            self.assertContains(page, marker)
+            self.assertContains(page, 'Demo: data resets nightly.')
+
+        # Rate limit blocks after 10 attempts per IP.
+        AuthAttempt.objects.all().delete()
+        for _ in range(10):
+            r = self.client.post(reverse('demo_login', args=['judge']), REMOTE_ADDR='198.51.100.7')
+            self.assertEqual(r.status_code, 302)
+        blocked = self.client.post(reverse('demo_login', args=['judge']), REMOTE_ADDR='198.51.100.7')
+        self.assertEqual(blocked.status_code, 429)
+
+    @override_settings(RUBRIC_DEMO_MODE=True)
+    def test_demo_login_hidden_and_404_when_rubric_demo_not_current(self):
+        other = Event.objects.create(
+            name='Non Demo Current',
+            slug='non-demo-current',
+            submissions_close_at=timezone.now() + timedelta(days=2),
+            is_current=False,
+        )
+        self.event.is_current = False
+        self.event.save(update_fields=['is_current'])
+        other.is_current = True
+        other.save(update_fields=['is_current'])
+
+        landing = self.client.get('/')
+        self.assertEqual(landing.status_code, 200)
+        self.assertNotContains(landing, 'Try as organizer')
+        self.assertEqual(self.client.post(reverse('demo_login', args=['organizer'])).status_code, 404)
+
+    @override_settings(RUBRIC_DEMO_MODE=True)
+    def test_demo_mode_refuses_mutations_in_services_and_views(self):
+        # Pre-create valid invite and reset token while briefly turning demo mode off.
+        with override_settings(RUBRIC_DEMO_MODE=False):
+            _, invite_tok = judging_services.create_judge_invite(self.org_actor, self.event, 'pre-invite@example.org')
+            _, reset_tok = accounts_services.create_password_reset_token(
+                self.org_actor, self.event, self.participant.email,
+            )
+            other_event = Event.objects.create(
+                name='Other Inactive',
+                slug='other-inactive',
+                submissions_close_at=timezone.now() + timedelta(days=5),
+                is_current=False,
+            )
+            EventMembership.objects.get_or_create(event=other_event, user=self.organizer, role=EventRole.ORGANIZER)
+
+        # Direct service-layer refusals
+        calls = [
+            lambda: accounts_services.register('blocked@example.org', 'safe-pass-123', 'Blocked'),
+            lambda: events_services.create_event(self.org_actor, name='X', slug='x', submissions_close_at=timezone.now() + timedelta(days=1)),
+            lambda: events_services.update_event(self.org_actor, self.event, name='Renamed'),
+            lambda: events_services.set_current_event(self.org_actor, other_event),
+            lambda: events_services.create_track(self.org_actor, event=self.event, name='Blocked Track'),
+            lambda: events_services.update_track(self.org_actor, self.track, name='Blocked Edit'),
+            lambda: events_services.create_prize(self.org_actor, event=self.event, rank_label='Blocked Prize'),
+            lambda: events_services.update_prize(self.org_actor, self.prize, description='Blocked Edit'),
+            lambda: voting_services.open_voting_now(self.org_actor, self.event),
+            lambda: voting_services.close_voting_now(self.org_actor, self.event),
+            lambda: judging_services.create_judge_invite(self.org_actor, self.event, 'newjudge@example.org'),
+            lambda: judging_services.accept_judge_invite(self.participant_actor, invite_tok),
+            lambda: accounts_services.create_password_reset_token(self.org_actor, self.event, self.participant.email),
+            lambda: accounts_services.use_password_reset_token(reset_tok, 'new-pass-123'),
+        ]
+        for fn in calls:
+            with self.assertRaisesRegex(ValueError, 'disabled in demo mode'):
+                fn()
+
+        # View-layer refusals show the clear message cleanly (no 500s).
+        headers = self._org_headers()
+        reg_resp = self.client.post(reverse('register'), {
+            'email': 'blocked@example.org', 'password': 'safe-pass-123', 'display_name': 'Blocked',
+        })
+        self.assertEqual(reg_resp.status_code, 400)
+        self.assertContains(reg_resp, 'disabled in demo mode', status_code=400)
+
+        view_checks = [
+            (reverse('organizer_events'), {'name': 'X', 'submissions_close_at': '2027-02-01T12:00'}),
+            (reverse('organizer_event_dates', args=[self.event.pk]), {'name': 'Renamed', 'slug': self.event.slug, 'submissions_close_at': '2027-02-01T12:00', 'voting_access': 'OPEN'}),
+            (reverse('organizer_event_make_current', args=[other_event.pk]), {}),
+            (reverse('organizer_event_tracks', args=[self.event.pk]), {'name': 'Blocked Track'}),
+            (reverse('organizer_event_track_edit', args=[self.event.pk, self.track.pk]), {'name': 'Blocked Edit'}),
+            (reverse('organizer_event_prizes', args=[self.event.pk]), {'rank_label': 'Blocked Prize'}),
+            (reverse('organizer_event_prize_edit', args=[self.event.pk, self.prize.pk]), {'rank_label': 'Blocked Edit'}),
+            (reverse('organizer_voting_open_now', args=[self.event.pk]), {}),
+            (reverse('organizer_voting_close_now', args=[self.event.pk]), {}),
+            (reverse('organizer_judges'), {'email': 'newjudge@example.org'}),
+            (reverse('organizer_password_reset_create'), {'email': self.participant.email}),
+        ]
+        for url, data in view_checks:
+            resp = self.client.post(url, data, **headers)
+            self.assertIn(resp.status_code, (200, 400), f'Unexpected status for {url}: {resp.status_code}')
+            self.assertContains(resp, 'disabled in demo mode', status_code=resp.status_code)
+
+        # Password reset confirm view also shows clear message.
+        reset_resp = self.client.post(
+            reverse('password_reset_confirm', args=[reset_tok]),
+            {'new_password': 'new-password-123', 'confirm_password': 'new-password-123'},
+        )
+        self.assertEqual(reset_resp.status_code, 400)
+        self.assertContains(reset_resp, 'disabled in demo mode', status_code=400)
+
+    @override_settings(
+        RUBRIC_DEMO_MODE=True,
+        RUBRIC_PRODUCTION=True,
+        RUBRIC_COOKIE_SECURE=True,
+        SESSION_COOKIE_SECURE=True,
+        CSRF_COOKIE_SECURE=True,
+        SECURE_PROXY_SSL_HEADER=('HTTP_X_FORWARDED_PROTO', 'https'),
+    )
+    def test_demo_mode_together_with_production_mode(self):
+        client, csrf_token, extra = self._csrf_client(secure=True)
+        resp = client.post(
+            reverse('demo_login', args=['organizer']),
+            {'csrfmiddlewaretoken': csrf_token},
+            HTTP_X_FORWARDED_FOR='10.0.0.1, 203.0.113.50',
+            **extra,
+        )
+        self.assertEqual(resp.status_code, 302, resp.content[400:1400].decode('utf-8', errors='replace'))
+        self.assertEqual(resp['Location'], '/organizer')
+        self.assertTrue(client.cookies['session']['secure'])
+
+        # Banner is shown and mutations stay disabled in production+demo mode.
+        dash = client.get('/organizer', **extra)
+        self.assertEqual(dash.status_code, 200)
+        self.assertContains(dash, 'Demo: data resets nightly.')
+        with self.assertRaisesRegex(ValueError, 'disabled in demo mode'):
+            accounts_services.register('prod-demo@example.org', 'safe-pass-123', 'No')
+
+        # Rate limit uses the last X-Forwarded-For entry in production mode.
+        AuthAttempt.objects.all().delete()
+        for _ in range(10):
+            r = client.post(
+                reverse('demo_login', args=['judge']),
+                {'csrfmiddlewaretoken': csrf_token},
+                HTTP_X_FORWARDED_FOR='10.0.0.9, 203.0.113.99',
+                **extra,
+            )
+            self.assertEqual(r.status_code, 302)
+        blocked = client.post(
+            reverse('demo_login', args=['judge']),
+            {'csrfmiddlewaretoken': csrf_token},
+            HTTP_X_FORWARDED_FOR='10.0.0.10, 203.0.113.99',
+            **extra,
+        )
+        self.assertEqual(blocked.status_code, 429)
+        other_ip = client.post(
+            reverse('demo_login', args=['judge']),
+            {'csrfmiddlewaretoken': csrf_token},
+            HTTP_X_FORWARDED_FOR='10.0.0.10, 203.0.113.100',
+            **extra,
+        )
+        self.assertEqual(other_ip.status_code, 302)
+
+    def test_entrypoint_and_env_example_document_demo_reset(self):
+        root = Path(settings.BASE_DIR).parent
+        entrypoint = (root / 'entrypoint.sh').read_text(encoding='utf-8')
+        self.assertIn('reset_demo --if-empty', entrypoint)
+        self.assertIn('RUBRIC_DEMO_MODE', entrypoint)
+        self.assertIn('seed_fixtures --on-boot', entrypoint)
+
+        env_example = (root / '.env.example').read_text(encoding='utf-8')
+        self.assertIn('RUBRIC_DEMO_MODE=false', env_example)
+        self.assertIn('reset_demo', env_example)
