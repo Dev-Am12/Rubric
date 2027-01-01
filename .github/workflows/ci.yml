@@ -198,3 +198,37 @@ jobs:
       - name: Stop offline stack
         if: always()
         run: docker compose down -v
+
+  demo-check:
+    runs-on: ubuntu-latest
+    env:
+      RUBRIC_DEMO_MODE: "true"
+      RUBRIC_SEED_DEMO_LOGINS: "false"
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Boot demo stack from an empty database
+        run: |
+          set -eu
+          docker compose down -v
+          docker compose up -d --build
+
+      - name: Wait for landing page and verify demo CTA
+        run: |
+          set -eu
+          timeout 60 sh -c 'until curl -fsS -o /dev/null http://localhost:8080/; do sleep 2; done'
+          body="$(curl -fsS http://localhost:8080/)"
+          printf '%s' "$body" | grep -q 'Try as organizer'
+          printf '%s' "$body" | grep -q 'Demo: data resets nightly.'
+          echo 'Demo stack booted from empty DB and landing page shows "Try as organizer"'
+
+      - name: Dump demo-check diagnostics on failure
+        if: failure()
+        run: |
+          docker compose ps -a || true
+          docker compose logs --tail=80 || true
+
+      - name: Stop demo stack
+        if: always()
+        run: docker compose down -v

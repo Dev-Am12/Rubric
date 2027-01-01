@@ -2,10 +2,12 @@ from datetime import timedelta
 from io import StringIO
 import os
 from pathlib import Path
+from unittest.mock import patch
 
 from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import connection
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -203,8 +205,10 @@ class DemoModeAndUiTests(TestCase):
     @override_settings(RUBRIC_DEMO_MODE=True)
     def test_reset_demo_refuses_non_postgresql_when_wiping(self):
         call_command('seed_demo', stdout=StringIO())
-        with self.assertRaisesRegex(CommandError, 'PostgreSQL'):
-            call_command('reset_demo')
+        # Mock vendor so this test never drops a schema on any database backend.
+        with patch.object(connection, 'vendor', 'sqlite'):
+            with self.assertRaisesRegex(CommandError, 'PostgreSQL'):
+                call_command('reset_demo')
 
 
 class DemoModeFeatureTests(TestCase):
@@ -247,6 +251,7 @@ class DemoModeFeatureTests(TestCase):
         self.assertNotContains(landing, 'Try as organizer')
         self.assertNotContains(landing, 'Try as judge')
         self.assertNotContains(landing, 'Try as participant')
+        self.assertContains(landing, 'Create account')
 
         for role in ('organizer', 'judge', 'participant'):
             self.assertEqual(self.client.post(reverse('demo_login', args=[role])).status_code, 404)
@@ -289,6 +294,9 @@ class DemoModeFeatureTests(TestCase):
         self.assertContains(landing, 'Try as organizer')
         self.assertContains(landing, 'Try as judge')
         self.assertContains(landing, 'Try as participant')
+        self.assertNotContains(landing, 'Create account')
+        landing_html = landing.content.decode('utf-8')
+        self.assertLess(landing_html.index('Try as organizer'), landing_html.index('Browse projects'))
 
         # Unknown role returns 404 even in demo mode.
         self.assertEqual(self.client.post(reverse('demo_login', args=['admin'])).status_code, 404)
@@ -477,3 +485,15 @@ class DemoModeFeatureTests(TestCase):
         env_example = (root / '.env.example').read_text(encoding='utf-8')
         self.assertIn('RUBRIC_DEMO_MODE=false', env_example)
         self.assertIn('reset_demo', env_example)
+
+    def test_dockerfile_copies_demo_and_compose_passes_demo_mode(self):
+        root = Path(settings.BASE_DIR).parent
+        dockerfile = (root / 'Dockerfile').read_text(encoding='utf-8')
+        self.assertIn('COPY demo/ /app/demo/', dockerfile)
+
+        compose = (root / 'docker-compose.yml').read_text(encoding='utf-8')
+        self.assertIn('RUBRIC_DEMO_MODE: ${RUBRIC_DEMO_MODE:-false}', compose)
+
+        ci_yml = (root / '.github' / 'workflows' / 'ci.yml').read_text(encoding='utf-8')
+        self.assertIn('RUBRIC_DEMO_MODE: "true"', ci_yml)
+        self.assertIn('Try as organizer', ci_yml)

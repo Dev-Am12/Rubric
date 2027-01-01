@@ -15,6 +15,7 @@ RUN pip install --no-index --find-links=/wheels -r requirements.txt \
     && rm -rf /wheels
 COPY src/ /app/src/
 COPY fixtures.json /app/
+COPY demo/ /app/demo/
 COPY entrypoint.sh /app/
 RUN cd /app/src && \
     DJANGO_SECRET_KEY=build-only-secret \

@@ -27,6 +27,7 @@ services:
       DJANGO_ALLOWED_HOSTS: "*"
       RUBRIC_PRODUCTION: ${RUBRIC_PRODUCTION:-false}
       RUBRIC_SEED_DEMO_LOGINS: ${RUBRIC_SEED_DEMO_LOGINS:-false}
+      RUBRIC_DEMO_MODE: ${RUBRIC_DEMO_MODE:-false}
 
 volumes:
   rubric_dbdata:

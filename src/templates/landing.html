@@ -6,21 +6,11 @@
 <section class="hero">
   <h1 class="landing-title">Judges differ.<br>Results shouldn't.</h1>
   <p class="hero-lead">Rubric evens out harsh and generous judges, and shows how every rank was reached.</p>
-  <div class="hero-actions">
-    <a href="{% url 'gallery' %}" id="hero-gallery-btn" class="btn btn-primary">Browse projects</a>
-    {% if not actor or actor.is_anonymous %}
-      <a href="{% url 'login' %}" id="hero-login-btn" class="btn btn-secondary">Sign in</a>
-      <a href="{% url 'register' %}" id="hero-register-btn" class="btn btn-quiet">Create account</a>
-    {% elif submissions_open %}
-      <a href="{% url 'submit' %}" id="hero-submit-btn" class="btn btn-secondary">Submit project</a>
-    {% endif %}
-    <a href="{% url 'how_scoring_works' %}" class="btn btn-quiet">How scoring works</a>
-  </div>
   {% if demo_mode_active %}
     <div class="demo-try-row" aria-label="Try the demo">
       <form method="post" action="{% url 'demo_login' role='organizer' %}">
         {% csrf_token %}
-        <button type="submit" class="btn btn-secondary" id="demo-login-organizer">Try as organizer</button>
+        <button type="submit" class="btn btn-primary" id="demo-login-organizer">Try as organizer</button>
       </form>
       <form method="post" action="{% url 'demo_login' role='judge' %}">
         {% csrf_token %}
@@ -30,6 +20,26 @@
         {% csrf_token %}
         <button type="submit" class="btn btn-secondary" id="demo-login-participant">Try as participant</button>
       </form>
+    </div>
+    <div class="hero-actions">
+      <a href="{% url 'gallery' %}" id="hero-gallery-btn" class="btn btn-secondary">Browse projects</a>
+      {% if not actor or actor.is_anonymous %}
+        <a href="{% url 'login' %}" id="hero-login-btn" class="btn btn-quiet">Sign in</a>
+      {% elif submissions_open %}
+        <a href="{% url 'submit' %}" id="hero-submit-btn" class="btn btn-quiet">Submit project</a>
+      {% endif %}
+      <a href="{% url 'how_scoring_works' %}" class="btn btn-quiet">How scoring works</a>
+    </div>
+  {% else %}
+    <div class="hero-actions">
+      <a href="{% url 'gallery' %}" id="hero-gallery-btn" class="btn btn-primary">Browse projects</a>
+      {% if not actor or actor.is_anonymous %}
+        <a href="{% url 'login' %}" id="hero-login-btn" class="btn btn-secondary">Sign in</a>
+        <a href="{% url 'register' %}" id="hero-register-btn" class="btn btn-quiet">Create account</a>
+      {% elif submissions_open %}
+        <a href="{% url 'submit' %}" id="hero-submit-btn" class="btn btn-secondary">Submit project</a>
+      {% endif %}
+      <a href="{% url 'how_scoring_works' %}" class="btn btn-quiet">How scoring works</a>
     </div>
   {% endif %}
 </section>
