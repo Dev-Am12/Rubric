@@ -202,7 +202,7 @@ class OrganizerDashboardAndExportTests(TestCase):
         response = self.client.get('/organizer/normalization', **self._auth_header(self.organizer_token))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Rankings table')
-        self.assertContains(response, 'empirical_bayes_shrinkage_v1')
+        self.assertContains(response, 'Shrinkage (v1)')
         self.assertContains(response, 'Norm Rank')
         self.assertContains(response, 'Δ Rank')
 

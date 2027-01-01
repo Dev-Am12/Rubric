@@ -58,7 +58,7 @@
   <div class="stat-grid">
     <div class="panel stat">
       <div class="stat-label">Method</div>
-      <div class="param-value mono">{{ latest_run.method_name }}</div>
+      <div class="param-value">{{ method_display }}</div>
       <div class="stat-label">Prior strength {{ params.kappa0 }}, variance prior {{ params.nu0 }}</div>
     </div>
     <div class="panel stat">
@@ -90,7 +90,7 @@
   <div class="evidence-grid">
     <div class="panel stack" id="real-fixture-evidence">
       <div class="card-header-line">
-        <h3 class="sub-heading">Real fixture evidence</h3>
+        <h3 class="sub-heading">Evidence from this event</h3>
         <span class="badge badge-accent">{{ calibration_evidence.ballot_count }} ballots &middot; {{ calibration_evidence.judge_count }} judges</span>
       </div>
       <p class="muted">Spread of judge averages before and after adjustment (duplicates excluded):</p>
@@ -128,14 +128,14 @@
       <p class="field-help">Improvement: <strong>+{{ synthetic_evidence.improvement|floatformat:4 }}</strong> over raw averages.</p>
     </div>
 
-    <div class="panel stack" id="synthetic-validation-sweep">
+    <div class="panel stack evidence-grid-wide" id="synthetic-validation-sweep">
       <div class="card-header-line">
         <h3 class="sub-heading">Synthetic 100-seed sweep</h3>
         <span class="badge badge-warn">SYNTHETIC &middot; 100 Seeds</span>
       </div>
       <p class="muted">Correlation with planted quality across 100 simulated seeds:</p>
       <div class="table-scroll">
-        <table class="data-table" id="synthetic-sweep-table">
+        <table class="data-table data-table-compact" id="synthetic-sweep-table">
           <thead>
             <tr>
               <th scope="col">Metric</th>

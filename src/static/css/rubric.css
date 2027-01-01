@@ -1735,8 +1735,33 @@ time, .tabular, .num {
 
 .evidence-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
+}
+
+.evidence-grid-wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 48rem) {
+  .evidence-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.data-table-compact th,
+.data-table-compact td {
+  padding: var(--space-2) var(--space-3);
+}
+
+.finished-judges-details {
+  margin-top: var(--space-4);
+}
+
+.finished-judges-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
 }
 
 .stat-grid-tight {

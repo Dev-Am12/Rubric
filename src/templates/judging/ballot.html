@@ -105,11 +105,11 @@
           {% with c=item.criterion %}
             <div class="criterion-row" data-criterion-id="{{ c.id }}">
               <div class="criterion-head">
-                <label class="field-label">{{ c.name }}</label>
+                <label class="field-label">{{ c.name|capfirst }}</label>
                 <span class="field-help tabular">Weight {{ c.weight }} · Max {{ c.max_score|floatformat:0 }}</span>
               </div>
 
-              <div class="score-selector" role="radiogroup" aria-label="{{ c.name }} score">
+              <div class="score-selector" role="radiogroup" aria-label="{{ c.name|capfirst }} score">
                 {% for opt in item.options %}
                   <label class="score-option{% if opt.is_selected %} is-selected{% endif %}" title="{{ opt.anchor }}" data-anchor="{{ opt.anchor }}">
                     <input type="radio"

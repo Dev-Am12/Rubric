@@ -26,6 +26,7 @@ _DEV_SECRET_KEYS = {
 }
 
 RUBRIC_PRODUCTION = os.environ.get('RUBRIC_PRODUCTION', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
+RUBRIC_DEMO_MODE = os.environ.get('RUBRIC_DEMO_MODE', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
 
 _env_secret_key = os.environ.get('DJANGO_SECRET_KEY', '').strip()
 if RUBRIC_PRODUCTION:

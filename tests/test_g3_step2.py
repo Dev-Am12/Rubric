@@ -111,9 +111,9 @@ class G3Step2JudgeUITests(TestCase):
         self.assertContains(response, 'left-pane')
         self.assertContains(response, 'right-pane')
         self.assertContains(response, assignment.project.title)
-        self.assertContains(response, 'functionality')
-        self.assertContains(response, 'quality')
-        self.assertContains(response, 'innovation')
+        self.assertContains(response, 'Functionality')
+        self.assertContains(response, 'Quality')
+        self.assertContains(response, 'Innovation')
         self.assertContains(response, 'Submit &amp; Next')
 
     def test_judge_unassigned_gets_403_on_assignment_not_theirs(self):

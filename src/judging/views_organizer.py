@@ -281,9 +281,11 @@ def organizer_dashboard_view(request):
             '_sort': (sort_order, entry['name'].lower()),
         })
     judge_progress_rows.sort(key=lambda r: r['_sort'])
-    judges_not_started = [r for r in judge_progress_rows if r['status_key'] == 'not_started']
-    judges_in_progress_count = sum(1 for r in judge_progress_rows if r['status_key'] == 'in_progress')
-    judges_done_count = sum(1 for r in judge_progress_rows if r['status_key'] == 'done')
+    unfinished_judges = [r for r in judge_progress_rows if r['status_key'] != 'done']
+    finished_judges = [r for r in judge_progress_rows if r['status_key'] == 'done']
+    judges_not_started = [r for r in unfinished_judges if r['status_key'] == 'not_started']
+    judges_in_progress_count = sum(1 for r in unfinished_judges if r['status_key'] == 'in_progress')
+    judges_done_count = len(finished_judges)
 
     if total_judges == 0:
         connectivity_summary = 'No judges are assigned yet.'
@@ -325,6 +327,8 @@ def organizer_dashboard_view(request):
         'assignments_link_in_attention': assignments_link_in_attention,
         'normalization_link_in_attention': normalization_link_in_attention,
         'judge_progress_rows': judge_progress_rows,
+        'unfinished_judges': unfinished_judges,
+        'finished_judges': finished_judges,
         'judges_not_started': judges_not_started,
         'judges_not_started_count': len(judges_not_started),
         'judges_in_progress_count': judges_in_progress_count,
@@ -468,9 +472,18 @@ def organizer_normalization_view(request):
     all_runs = list(NormalizationRun.objects.filter(event=event).order_by('-computed_at', '-id'))
     published_run = next((r for r in all_runs if r.published_at is not None), None)
 
+    method_labels = {
+        'empirical_bayes_shrinkage_v1': 'Shrinkage (v1)',
+    }
+    method_display = method_labels.get(
+        latest_run.method_name,
+        str(latest_run.method_name).replace('_', ' ').strip().capitalize(),
+    )
+
     context = {
         'event': event,
         'latest_run': latest_run,
+        'method_display': method_display,
         'published_run': published_run,
         'all_runs': all_runs,
         'params': params,
