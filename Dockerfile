@@ -26,5 +26,6 @@ RUN chmod +x /app/entrypoint.sh && chown -R appuser /app
 USER appuser
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONPATH=/app/src
+    ENV DJANGO_DEBUG=false
 EXPOSE 8080
 ENTRYPOINT ["/app/entrypoint.sh"]

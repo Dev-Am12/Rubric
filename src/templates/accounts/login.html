@@ -41,7 +41,9 @@
 
     <div class="action-bar">
       <button type="submit" id="btn-login" class="btn btn-primary">Sign in</button>
-      <a href="{% url 'register' %}" class="btn btn-quiet">Create account</a>
+      {% if not demo_mode %}
+        <a href="{% url 'register' %}" class="btn btn-quiet">Create account</a>
+      {% endif %}
     </div>
   </form>
 </div>

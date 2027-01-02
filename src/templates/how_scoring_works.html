@@ -25,14 +25,15 @@
       <li>Compute the event-wide average and variance across all counted ballots.</li>
       <li>Pull each judge's own average and variance toward the event pool with a fixed prior strength of 4. With 3 ballots, a judge's own data gets 3/7 weight and the pool gets 4/7; with 10 ballots, the judge gets 10/14.</li>
       <li>Convert each ballot into how far it sits above or below that judge's adjusted average, measured in adjusted standard deviations.</li>
-      <li>Average those standardized scores across the judges who reviewed a project, then map the result back onto the 1–5 scale (clipped to 1–5).</li>
+      <li>Average those standardized scores across the judges who reviewed a project, then map the result back onto the <span class="term-rubric">rubric</span>'s weighted score scale (clipped between 1 and the highest possible weighted ballot value).</li>
     </ol>
     <p>Each judge contributes equally to a project's average. If judges form disconnected groups with no shared projects, each group is calibrated separately.</p>
   </section>
 
   <section class="section-block stack">
     <h2>Worked example: a constant judge</h2>
-    <p>In the sample dataset (121 counted ballots from 29 judges after excluding a superseded duplicate submission), the event-wide average is <span class="tabular">3.5758</span>, the variance is <span class="tabular">0.3930</span>, and the standard deviation is <span class="tabular">0.6269</span>.</p>
+    <p class="notice" role="note">The worked example and figures below come from the sample dataset in <code>fixtures.json</code>, not the event currently shown on screen.</p>
+    <p>In the sample dataset in <code>fixtures.json</code> (121 counted ballots from 29 judges after excluding a superseded duplicate submission), the event-wide average is <span class="tabular">3.5758</span>, the variance is <span class="tabular">0.3930</span>, and the standard deviation is <span class="tabular">0.6269</span>.</p>
     <p>One judge gave the exact same score of <span class="tabular">4</span> on all 3 of their assigned projects, giving a raw mean of <span class="tabular">4</span> and raw variance of <span class="tabular">0</span>. Without shrinkage, dividing by zero would break standardization.</p>
     <div class="table-scroll">
       <table class="data-table">
@@ -68,7 +69,7 @@
   <section class="section-block stack">
     <h2>What the evidence shows</h2>
     <ul class="reading-list">
-      <li>On the sample dataset, the standard deviation of judge mean scores narrows from <span class="tabular">0.3235</span> (raw) to <span class="tabular">0.2023</span> (adjusted), a reduction of about 37.5%. That narrowing happens largely by construction because shrinkage pulls every judge toward the pool; it does not by itself prove rankings are closer to true quality.</li>
+      <li>On the sample dataset in <code>fixtures.json</code>, the standard deviation of judge mean scores narrows from <span class="tabular">0.3235</span> (raw) to <span class="tabular">0.2023</span> (adjusted), a reduction of about 37.5%. That narrowing happens largely by construction because shrinkage pulls every judge toward the pool; it does not by itself prove rankings are closer to true quality.</li>
       <li>In synthetic simulations (20 projects, 10 judges with leniency offsets from −1.5 to +1.5, noise standard deviation 0.2, 3 judges per project), mean Spearman rank correlation against planted ground truth improves from <span class="tabular">0.7347</span> (raw) to <span class="tabular">0.8949</span> (adjusted) across 100 seeds, beating raw averages in 100 of 100 seeds.</li>
     </ul>
     <p class="field-help">Those simulations assume judges follow the same offset-plus-noise pattern the estimator corrects. Real judging may behave differently.</p>

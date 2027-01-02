@@ -61,6 +61,8 @@ class DemoModeAndUiTests(TestCase):
         for p in projects:
             self.assertTrue(p.summary.strip())
             self.assertTrue(p.description.strip())
+            self.assertGreaterEqual(p.submitted_at, event.submissions_open_at, p.external_id)
+            self.assertLessEqual(p.submitted_at, event.submissions_close_at, p.external_id)
             for url_val in (p.repo_url, p.live_url, p.demo_video_url):
                 self.assertTrue(url_val.startswith('https://example.com/'), url_val)
 
@@ -254,6 +256,14 @@ class DemoModeFeatureTests(TestCase):
         self.assertNotContains(landing, 'Try as participant')
         self.assertContains(landing, 'Create account')
 
+        # Outside demo mode, sign-in shows Create account and /accounts/register shows the form.
+        login_page = self.client.get(reverse('login'))
+        self.assertEqual(login_page.status_code, 200)
+        self.assertContains(login_page, 'Create account')
+        reg_page = self.client.get(reverse('register'))
+        self.assertEqual(reg_page.status_code, 200)
+        self.assertContains(reg_page, 'id="register-form"')
+
         for role in ('organizer', 'judge', 'participant'):
             self.assertEqual(self.client.post(reverse('demo_login', args=[role])).status_code, 404)
             self.assertEqual(self.client.get(reverse('demo_login', args=[role])).status_code, 404)
@@ -298,6 +308,26 @@ class DemoModeFeatureTests(TestCase):
         self.assertNotContains(landing, 'Create account')
         landing_html = landing.content.decode('utf-8')
         self.assertLess(landing_html.index('Try as organizer'), landing_html.index('Browse projects'))
+
+        # Sign-in hides Create account; /accounts/register explains demo mode instead of showing the form.
+        login_page = self.client.get(reverse('login'))
+        self.assertEqual(login_page.status_code, 200)
+        self.assertNotContains(login_page, 'Create account')
+
+        reg_get = self.client.get(reverse('register'))
+        self.assertEqual(reg_get.status_code, 200)
+        self.assertContains(reg_get, 'Registration is disabled in demo mode')
+        self.assertNotContains(reg_get, 'id="register-form"')
+
+        # Landing dates read clearly for closed submissions and open voting.
+        self.assertContains(landing, 'Closed on ')
+        self.assertContains(landing, 'Open until ')
+
+        # How scoring works clarifies worked example/figures come from fixtures.json.
+        scoring_page = self.client.get(reverse('how_scoring_works'))
+        self.assertEqual(scoring_page.status_code, 200)
+        self.assertContains(scoring_page, 'fixtures.json')
+        self.assertContains(scoring_page, 'not the event currently shown on screen')
 
         # Unknown role returns 404 even in demo mode.
         self.assertEqual(self.client.post(reverse('demo_login', args=['admin'])).status_code, 404)
@@ -483,6 +513,8 @@ class DemoModeFeatureTests(TestCase):
         self.assertNotIn('reset_demo --if-empty', entrypoint)
         self.assertIn('RUBRIC_DEMO_MODE', entrypoint)
         self.assertIn('seed_fixtures --on-boot', entrypoint)
+        self.assertIn('Starting database migrations...', entrypoint)
+        self.assertIn('--access-logfile -', entrypoint)
 
         env_example = (root / '.env.example').read_text(encoding='utf-8')
         self.assertIn('RUBRIC_DEMO_MODE=false', env_example)
@@ -575,6 +607,34 @@ class DemoModeFeatureTests(TestCase):
                 HTTP_CF_CONNECTING_IP='203.0.113.42',
             )
             self.assertEqual(accounts_services.get_client_ip(req), '127.0.0.1')
+
+    def test_landing_date_labels_for_each_state(self):
+        now = timezone.now()
+        # Both upcoming ("Opens on ...")
+        self.event.submissions_open_at = now + timedelta(days=1)
+        self.event.submissions_close_at = now + timedelta(days=5)
+        self.event.voting_opens_at = now + timedelta(days=6)
+        self.event.voting_closes_at = now + timedelta(days=9)
+        self.event.save()
+        upcoming = self.client.get('/')
+        self.assertContains(upcoming, 'Opens on ', count=2)
+
+        # Submissions open, voting closed
+        self.event.submissions_open_at = now - timedelta(days=1)
+        self.event.submissions_close_at = now + timedelta(days=2)
+        self.event.voting_opens_at = now - timedelta(days=5)
+        self.event.voting_closes_at = now - timedelta(days=1)
+        self.event.save()
+        mixed = self.client.get('/')
+        self.assertContains(mixed, 'Open until ')
+        self.assertContains(mixed, 'Closed on ')
+
+        # Voting open with no close date ("Open now")
+        self.event.voting_opens_at = now - timedelta(days=1)
+        self.event.voting_closes_at = None
+        self.event.save()
+        no_close = self.client.get('/')
+        self.assertContains(no_close, 'Open now')
 
     def test_dockerfile_copies_demo_and_compose_passes_demo_mode(self):
         root = Path(settings.BASE_DIR).parent
