@@ -27,6 +27,7 @@ _DEV_SECRET_KEYS = {
 
 RUBRIC_PRODUCTION = os.environ.get('RUBRIC_PRODUCTION', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
 RUBRIC_DEMO_MODE = os.environ.get('RUBRIC_DEMO_MODE', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
+RUBRIC_CLIENT_IP_HEADER = os.environ.get('RUBRIC_CLIENT_IP_HEADER', '').strip()
 
 _env_secret_key = os.environ.get('DJANGO_SECRET_KEY', '').strip()
 if RUBRIC_PRODUCTION:
@@ -126,6 +127,7 @@ DATABASES = {
             'postgresql://rubric:rubric_dev_only@localhost:5432/rubric_dev',
         ),
         conn_max_age=600,
+        conn_health_checks=True,
     )
 }
 

@@ -7,6 +7,7 @@ and audit logging for account operations.
 
 import hashlib
 import hmac
+import ipaddress
 import secrets
 from datetime import timedelta
 from django.conf import settings
@@ -169,10 +170,22 @@ def logout(raw_token):
 def get_client_ip(request) -> str:
     """Extract client IP from request.
 
-    In production mode (assuming one reverse proxy of our own), use the last
-    entry of X-Forwarded-For when present. Otherwise use REMOTE_ADDR directly.
+    In production mode:
+      - If RUBRIC_CLIENT_IP_HEADER is set (e.g. CF-Connecting-IP on Render) and
+        contains a valid IP address, return that IP.
+      - Otherwise, use the last entry of X-Forwarded-For when present.
+    Outside production mode (or if proxy headers are absent/invalid), use REMOTE_ADDR.
     """
     if getattr(settings, "RUBRIC_PRODUCTION", False):
+        header_name = (getattr(settings, "RUBRIC_CLIENT_IP_HEADER", "") or "").strip()
+        if header_name:
+            meta_key = "HTTP_" + header_name.upper().replace("-", "_")
+            raw_value = (request.META.get(meta_key, "") or "").strip()
+            if raw_value:
+                try:
+                    return str(ipaddress.ip_address(raw_value))
+                except ValueError:
+                    pass
         xff = request.META.get("HTTP_X_FORWARDED_FOR", "") or ""
         if xff:
             last = xff.split(",")[-1].strip()

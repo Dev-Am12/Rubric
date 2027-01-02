@@ -17,7 +17,7 @@ from rubric.settings import *  # noqa: F401,F403
 
 if _explicit_db_url:
     DATABASES = {
-        'default': dj_database_url.parse(_explicit_db_url)
+        'default': dj_database_url.parse(_explicit_db_url, conn_health_checks=True)
     }
 else:
     DATABASES = {

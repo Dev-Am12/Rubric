@@ -8,9 +8,10 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import connection
-from django.test import Client, TestCase, override_settings
+from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+import yaml
 
 from accounts.actors import Actor
 from accounts.models import AuthAttempt, AuthToken, EventMembership, EventRole, User
@@ -247,7 +248,7 @@ class DemoModeFeatureTests(TestCase):
     def test_demo_mode_off_hides_ui_returns_404_and_allows_normal_actions(self):
         landing = self.client.get('/')
         self.assertEqual(landing.status_code, 200)
-        self.assertNotContains(landing, 'Demo: data resets nightly.')
+        self.assertNotContains(landing, 'Demo: data resets daily. The first load after a quiet period can be slow.')
         self.assertNotContains(landing, 'Try as organizer')
         self.assertNotContains(landing, 'Try as judge')
         self.assertNotContains(landing, 'Try as participant')
@@ -290,7 +291,7 @@ class DemoModeFeatureTests(TestCase):
     def test_demo_mode_banner_buttons_csrf_sessions_and_rate_limit(self):
         landing = self.client.get('/')
         self.assertEqual(landing.status_code, 200)
-        self.assertContains(landing, 'Demo: data resets nightly.')
+        self.assertContains(landing, 'Demo: data resets daily. The first load after a quiet period can be slow.')
         self.assertContains(landing, 'Try as organizer')
         self.assertContains(landing, 'Try as judge')
         self.assertContains(landing, 'Try as participant')
@@ -324,7 +325,7 @@ class DemoModeFeatureTests(TestCase):
             page = c.get(target)
             self.assertEqual(page.status_code, 200)
             self.assertContains(page, marker)
-            self.assertContains(page, 'Demo: data resets nightly.')
+            self.assertContains(page, 'Demo: data resets daily. The first load after a quiet period can be slow.')
 
         # Rate limit blocks after 10 attempts per IP.
         AuthAttempt.objects.all().delete()
@@ -446,7 +447,7 @@ class DemoModeFeatureTests(TestCase):
         # Banner is shown and mutations stay disabled in production+demo mode.
         dash = client.get('/organizer', **extra)
         self.assertEqual(dash.status_code, 200)
-        self.assertContains(dash, 'Demo: data resets nightly.')
+        self.assertContains(dash, 'Demo: data resets daily. The first load after a quiet period can be slow.')
         with self.assertRaisesRegex(ValueError, 'disabled in demo mode'):
             accounts_services.register('prod-demo@example.org', 'safe-pass-123', 'No')
 
@@ -478,13 +479,102 @@ class DemoModeFeatureTests(TestCase):
     def test_entrypoint_and_env_example_document_demo_reset(self):
         root = Path(settings.BASE_DIR).parent
         entrypoint = (root / 'entrypoint.sh').read_text(encoding='utf-8')
-        self.assertIn('reset_demo --if-empty', entrypoint)
+        self.assertIn('reset_demo --if-stale', entrypoint)
+        self.assertNotIn('reset_demo --if-empty', entrypoint)
         self.assertIn('RUBRIC_DEMO_MODE', entrypoint)
         self.assertIn('seed_fixtures --on-boot', entrypoint)
 
         env_example = (root / '.env.example').read_text(encoding='utf-8')
         self.assertIn('RUBRIC_DEMO_MODE=false', env_example)
-        self.assertIn('reset_demo', env_example)
+        self.assertIn('RUBRIC_CLIENT_IP_HEADER=', env_example)
+        self.assertIn('reset_demo --if-stale', env_example)
+
+    def test_render_yaml_blueprint_and_db_health_checks(self):
+        root = Path(settings.BASE_DIR).parent
+        blueprint = yaml.safe_load((root / 'render.yaml').read_text(encoding='utf-8'))
+        self.assertNotIn('databases', blueprint)
+        services = blueprint.get('services', [])
+        self.assertEqual(len(services), 1)
+        svc = services[0]
+        self.assertEqual(svc['type'], 'web')
+        self.assertEqual(svc['runtime'], 'docker')
+        self.assertEqual(svc['region'], 'singapore')
+        self.assertEqual(svc['plan'], 'free')
+        self.assertEqual(svc['autoDeployTrigger'], 'checksPass')
+
+        env_map = {item['key']: item for item in svc['envVars']}
+        self.assertEqual(env_map['PORT']['value'], '8080')
+        self.assertEqual(env_map['RUBRIC_PRODUCTION']['value'], 'true')
+        self.assertEqual(env_map['RUBRIC_DEMO_MODE']['value'], 'true')
+        self.assertEqual(env_map['RUBRIC_CLIENT_IP_HEADER']['value'], 'CF-Connecting-IP')
+        for secret_key in ('DATABASE_URL', 'DJANGO_SECRET_KEY', 'DJANGO_ALLOWED_HOSTS'):
+            self.assertIs(env_map[secret_key].get('sync'), False)
+            self.assertNotIn('value', env_map[secret_key])
+
+    @override_settings(RUBRIC_DEMO_MODE=True)
+    def test_reset_demo_if_stale_skips_fresh_and_attempts_reset_when_stale(self):
+        # Freshly seeded demo (<24h) skips cleanly.
+        out = StringIO()
+        call_command('reset_demo', '--if-stale', stdout=out)
+        self.assertIn('Skipping reset_demo --if-stale', out.getvalue())
+
+        # Stale demo (>24h) proceeds to reset path (mock vendor so no schema is dropped in tests).
+        stale_dt = timezone.now() - timedelta(hours=25)
+        from importer.management.commands.reset_demo import Command as ResetDemoCmd
+        with patch.object(ResetDemoCmd, '_last_demo_seed_at', return_value=stale_dt):
+            with patch.object(connection, 'vendor', 'sqlite'):
+                with self.assertRaisesRegex(CommandError, 'PostgreSQL'):
+                    call_command('reset_demo', '--if-stale')
+
+        # Refuses when demo mode is off even with --if-stale.
+        with override_settings(RUBRIC_DEMO_MODE=False):
+            with self.assertRaisesRegex(CommandError, 'RUBRIC_DEMO_MODE'):
+                call_command('reset_demo', '--if-stale')
+
+    def test_client_ip_header_validation_and_production_gate(self):
+        rf = RequestFactory()
+
+        # Production + valid IPv4 header wins over X-Forwarded-For and REMOTE_ADDR.
+        with override_settings(RUBRIC_PRODUCTION=True, RUBRIC_CLIENT_IP_HEADER='CF-Connecting-IP'):
+            req = rf.get(
+                '/',
+                REMOTE_ADDR='10.0.0.1',
+                HTTP_X_FORWARDED_FOR='198.51.100.1, 198.51.100.2',
+                HTTP_CF_CONNECTING_IP='203.0.113.42',
+            )
+            self.assertEqual(accounts_services.get_client_ip(req), '203.0.113.42')
+
+            # Valid IPv6 header is accepted and normalized.
+            req_v6 = rf.get('/', REMOTE_ADDR='10.0.0.1', HTTP_CF_CONNECTING_IP='2001:0db8::1')
+            self.assertEqual(accounts_services.get_client_ip(req_v6), '2001:db8::1')
+
+            # Invalid header value falls back to last X-Forwarded-For entry.
+            req_bad = rf.get(
+                '/',
+                REMOTE_ADDR='10.0.0.1',
+                HTTP_X_FORWARDED_FOR='198.51.100.1, 198.51.100.9',
+                HTTP_CF_CONNECTING_IP='not-an-ip',
+            )
+            self.assertEqual(accounts_services.get_client_ip(req_bad), '198.51.100.9')
+
+            # Multi-value header string fails ipaddress validation and falls back.
+            req_multi = rf.get(
+                '/',
+                REMOTE_ADDR='10.0.0.1',
+                HTTP_X_FORWARDED_FOR='198.51.100.1, 198.51.100.8',
+                HTTP_CF_CONNECTING_IP='203.0.113.42, 203.0.113.43',
+            )
+            self.assertEqual(accounts_services.get_client_ip(req_multi), '198.51.100.8')
+
+        # Outside production, RUBRIC_CLIENT_IP_HEADER is ignored.
+        with override_settings(RUBRIC_PRODUCTION=False, RUBRIC_CLIENT_IP_HEADER='CF-Connecting-IP'):
+            req = rf.get(
+                '/',
+                REMOTE_ADDR='127.0.0.1',
+                HTTP_X_FORWARDED_FOR='198.51.100.2',
+                HTTP_CF_CONNECTING_IP='203.0.113.42',
+            )
+            self.assertEqual(accounts_services.get_client_ip(req), '127.0.0.1')
 
     def test_dockerfile_copies_demo_and_compose_passes_demo_mode(self):
         root = Path(settings.BASE_DIR).parent

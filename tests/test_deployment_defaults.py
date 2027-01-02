@@ -26,6 +26,7 @@ def _reload_settings_with_env(env_overrides):
             'DJANGO_DEBUG',
             'RUBRIC_SEED_DEMO_LOGINS',
             'RUBRIC_COOKIE_SECURE',
+            'RUBRIC_CLIENT_IP_HEADER',
         }
     }
     clean_env.update(env_overrides)
@@ -90,6 +91,8 @@ class ProductionSettingsTests(TestCase):
         self.assertFalse(mod.RUBRIC_COOKIE_SECURE)
         self.assertFalse(mod.SESSION_COOKIE_SECURE)
         self.assertFalse(mod.CSRF_COOKIE_SECURE)
+        self.assertEqual(mod.RUBRIC_CLIENT_IP_HEADER, '')
+        self.assertTrue(mod.DATABASES['default'].get('CONN_HEALTH_CHECKS'))
 
 
 class ProductionProxyCsrfTests(TestCase):

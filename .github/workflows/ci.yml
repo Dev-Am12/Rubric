@@ -220,7 +220,7 @@ jobs:
           timeout 60 sh -c 'until curl -fsS -o /dev/null http://localhost:8080/; do sleep 2; done'
           body="$(curl -fsS http://localhost:8080/)"
           printf '%s' "$body" | grep -q 'Try as organizer'
-          printf '%s' "$body" | grep -q 'Demo: data resets nightly.'
+          printf '%s' "$body" | grep -q 'Demo: data resets daily. The first load after a quiet period can be slow.'
           echo 'Demo stack booted from empty DB and landing page shows "Try as organizer"'
 
       - name: Dump demo-check diagnostics on failure
