@@ -336,7 +336,7 @@
         "SQLite",
         "Forecasting"
       ],
-      "submitted_offset_hours": -36
+      "submitted_offset_hours": -84
     },
     {
       "id": "demo_prj_02",
@@ -353,7 +353,7 @@
         "HTMX",
         "Accessibility"
       ],
-      "submitted_offset_hours": -34
+      "submitted_offset_hours": -82
     },
     {
       "id": "demo_prj_03",
@@ -370,7 +370,7 @@
         "GeoJSON",
         "Open Data"
       ],
-      "submitted_offset_hours": -32
+      "submitted_offset_hours": -80
     },
     {
       "id": "demo_prj_04",
@@ -387,7 +387,7 @@
         "CLI",
         "CI/CD"
       ],
-      "submitted_offset_hours": -31
+      "submitted_offset_hours": -79
     },
     {
       "id": "demo_prj_05",
@@ -404,7 +404,7 @@
         "CSS",
         "Postgres"
       ],
-      "submitted_offset_hours": -30
+      "submitted_offset_hours": -78
     },
     {
       "id": "demo_prj_06",
@@ -421,7 +421,7 @@
         "Physics",
         "PWA"
       ],
-      "submitted_offset_hours": -29
+      "submitted_offset_hours": -77
     },
     {
       "id": "demo_prj_07",
@@ -438,7 +438,7 @@
         "IndexedDB",
         "Health"
       ],
-      "submitted_offset_hours": -28
+      "submitted_offset_hours": -76
     },
     {
       "id": "demo_prj_08",
@@ -455,7 +455,7 @@
         "CSV",
         "Civic"
       ],
-      "submitted_offset_hours": -27
+      "submitted_offset_hours": -75
     },
     {
       "id": "demo_prj_09",
@@ -472,7 +472,7 @@
         "PostgreSQL",
         "DevTools"
       ],
-      "submitted_offset_hours": -26
+      "submitted_offset_hours": -74
     },
     {
       "id": "demo_prj_10",
@@ -489,7 +489,7 @@
         "TypeScript",
         "Music"
       ],
-      "submitted_offset_hours": -25
+      "submitted_offset_hours": -73
     },
     {
       "id": "demo_prj_11",
@@ -506,7 +506,7 @@
         "Charts",
         "Sustainability"
       ],
-      "submitted_offset_hours": -24
+      "submitted_offset_hours": -72
     },
     {
       "id": "demo_prj_12",
@@ -523,7 +523,7 @@
         "Python",
         "Outdoors"
       ],
-      "submitted_offset_hours": -22
+      "submitted_offset_hours": -70
     },
     {
       "id": "demo_prj_13",
@@ -540,7 +540,7 @@
         "HTML",
         "Healthcare"
       ],
-      "submitted_offset_hours": -21
+      "submitted_offset_hours": -69
     },
     {
       "id": "demo_prj_14",
@@ -557,7 +557,7 @@
         "AST",
         "Security"
       ],
-      "submitted_offset_hours": -20
+      "submitted_offset_hours": -68
     },
     {
       "id": "demo_prj_15",
@@ -574,7 +574,7 @@
         "CSS",
         "Everyday"
       ],
-      "submitted_offset_hours": -19
+      "submitted_offset_hours": -67
     },
     {
       "id": "demo_prj_16",
@@ -591,7 +591,7 @@
         "Energy",
         "Calculator"
       ],
-      "submitted_offset_hours": -18
+      "submitted_offset_hours": -66
     },
     {
       "id": "demo_prj_17",
@@ -608,7 +608,7 @@
         "Privacy",
         "CSV"
       ],
-      "submitted_offset_hours": -17
+      "submitted_offset_hours": -65
     },
     {
       "id": "demo_prj_18",
@@ -625,7 +625,7 @@
         "RSS",
         "Libraries"
       ],
-      "submitted_offset_hours": -16
+      "submitted_offset_hours": -64
     },
     {
       "id": "demo_prj_19",
@@ -642,7 +642,7 @@
         "Parser",
         "Tooling"
       ],
-      "submitted_offset_hours": -15
+      "submitted_offset_hours": -63
     },
     {
       "id": "demo_prj_20",
@@ -659,7 +659,7 @@
         "Markdown",
         "Education"
       ],
-      "submitted_offset_hours": -14
+      "submitted_offset_hours": -62
     },
     {
       "id": "demo_prj_21",
@@ -676,7 +676,7 @@
         "GeoJSON",
         "Transit"
       ],
-      "submitted_offset_hours": -13
+      "submitted_offset_hours": -61
     },
     {
       "id": "demo_prj_22",
@@ -693,7 +693,7 @@
         "HTMX",
         "Clinics"
       ],
-      "submitted_offset_hours": -12
+      "submitted_offset_hours": -60
     },
     {
       "id": "demo_prj_23",
@@ -710,7 +710,7 @@
         "Git",
         "Release"
       ],
-      "submitted_offset_hours": -11
+      "submitted_offset_hours": -59
     },
     {
       "id": "demo_prj_24",
@@ -727,7 +727,7 @@
         "Python",
         "Outdoors"
       ],
-      "submitted_offset_hours": -18
+      "submitted_offset_hours": -66
     }
   ],
   "scores": [

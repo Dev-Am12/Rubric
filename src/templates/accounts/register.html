@@ -11,36 +11,46 @@
     </div>
   </div>
 
-  {% if error %}
-    <div class="notice notice-danger" role="alert" id="register-error">{{ error }}</div>
-  {% endif %}
-
-  <form method="post" action="{% url 'register' %}" id="register-form" class="form-panel">
-    {% csrf_token %}
-    {% if request.GET.next %}
-      <input type="hidden" name="next" value="{{ request.GET.next }}">
+  {% if demo_mode %}
+    <div class="notice notice-warn" role="status" id="register-demo-disabled">
+      Registration is disabled in demo mode. Use one of the demo accounts on the home page to explore Rubric.
+    </div>
+    <div class="action-bar">
+      <a href="{% url 'landing_page' %}" class="btn btn-primary">Back to home</a>
+      <a href="{% url 'login' %}" class="btn btn-secondary">Sign in</a>
+    </div>
+  {% else %}
+    {% if error %}
+      <div class="notice notice-danger" role="alert" id="register-error">{{ error }}</div>
     {% endif %}
 
-    <div class="field">
-      <label for="id_email" class="field-label">Email address</label>
-      <input type="email" name="email" id="id_email" class="input" required value="{{ email|default:'' }}" placeholder="you@example.com">
-    </div>
+    <form method="post" action="{% url 'register' %}" id="register-form" class="form-panel">
+      {% csrf_token %}
+      {% if request.GET.next %}
+        <input type="hidden" name="next" value="{{ request.GET.next }}">
+      {% endif %}
 
-    <div class="field">
-      <label for="id_display_name" class="field-label">Display name</label>
-      <input type="text" name="display_name" id="id_display_name" class="input" value="{{ display_name|default:'' }}" placeholder="Ada Lovelace">
-    </div>
+      <div class="field">
+        <label for="id_email" class="field-label">Email address</label>
+        <input type="email" name="email" id="id_email" class="input" required value="{{ email|default:'' }}" placeholder="you@example.com">
+      </div>
 
-    <div class="field">
-      <label for="id_password" class="field-label">Password</label>
-      <input type="password" name="password" id="id_password" class="input" required minlength="6" aria-describedby="password-help">
-      <span class="field-help" id="password-help">At least 6 characters.</span>
-    </div>
+      <div class="field">
+        <label for="id_display_name" class="field-label">Display name</label>
+        <input type="text" name="display_name" id="id_display_name" class="input" value="{{ display_name|default:'' }}" placeholder="Ada Lovelace">
+      </div>
 
-    <div class="action-bar">
-      <button type="submit" id="btn-register" class="btn btn-primary">Create account</button>
-      <a href="{% url 'login' %}" class="btn btn-quiet">Already have an account? Sign in</a>
-    </div>
-  </form>
+      <div class="field">
+        <label for="id_password" class="field-label">Password</label>
+        <input type="password" name="password" id="id_password" class="input" required minlength="6" aria-describedby="password-help">
+        <span class="field-help" id="password-help">At least 6 characters.</span>
+      </div>
+
+      <div class="action-bar">
+        <button type="submit" id="btn-register" class="btn btn-primary">Create account</button>
+        <a href="{% url 'login' %}" class="btn btn-quiet">Already have an account? Sign in</a>
+      </div>
+    </form>
+  {% endif %}
 </div>
 {% endblock %}

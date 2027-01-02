@@ -90,16 +90,14 @@
           <dt>Submissions</dt>
           <dd>
             <span class="badge {% if submissions_open %}badge-ok{% elif submissions_status == 'Closed' %}badge-danger{% else %}badge-neutral{% endif %}">{{ submissions_status }}</span>
-            <span class="tabular">{{ event.submissions_close_at|date:"M j, Y H:i" }} UTC</span>
+            <span class="tabular">{{ submissions_date_text }}</span>
           </dd>
         </div>
         <div class="compact-row">
           <dt>Voting</dt>
           <dd>
             <span class="badge {% if voting_open %}badge-ok{% elif voting_status == 'Closed' %}badge-danger{% else %}badge-neutral{% endif %}">{{ voting_status }}</span>
-            {% if event.voting_closes_at %}
-              <span class="tabular">{{ event.voting_closes_at|date:"M j, Y H:i" }} UTC</span>
-            {% endif %}
+            <span class="tabular">{{ voting_date_text }}</span>
           </dd>
         </div>
       </dl>

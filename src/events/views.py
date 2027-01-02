@@ -1,3 +1,5 @@
+from datetime import timezone as dt_timezone
+
 from django.conf import settings
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
@@ -8,6 +10,10 @@ from django.views.decorators.http import require_GET, require_POST
 from events.services import current_event
 from rubric.demo_mode import DEMO_EVENT_SLUG, is_demo_mode
 from services import normalization as norm_services
+
+
+def _format_utc_date(dt):
+    return dt.astimezone(dt_timezone.utc).strftime("%b %d, %Y %H:%M UTC").replace(" 0", " ")
 
 
 def landing_page_view(request):
@@ -21,8 +27,10 @@ def landing_page_view(request):
 
     submissions_status = "Not scheduled"
     submissions_open = False
+    submissions_date_text = "Not scheduled"
     voting_status = "Not scheduled"
     voting_open = False
+    voting_date_text = "Not scheduled"
     tracks = []
     prizes = []
     top_standings = []
@@ -36,23 +44,32 @@ def landing_page_view(request):
         if event.submissions_close_at and now > event.submissions_close_at:
             submissions_status = "Closed"
             submissions_open = False
+            submissions_date_text = f"Closed on {_format_utc_date(event.submissions_close_at)}"
         elif event.submissions_open_at and now < event.submissions_open_at:
             submissions_status = "Opens soon"
             submissions_open = False
+            submissions_date_text = f"Opens on {_format_utc_date(event.submissions_open_at)}"
         elif event.submissions_close_at:
             submissions_status = "Open"
             submissions_open = True
+            submissions_date_text = f"Open until {_format_utc_date(event.submissions_close_at)}"
 
         # Voting status
         if event.voting_closes_at and now > event.voting_closes_at:
             voting_status = "Closed"
             voting_open = False
+            voting_date_text = f"Closed on {_format_utc_date(event.voting_closes_at)}"
         elif event.voting_opens_at and now < event.voting_opens_at:
             voting_status = "Opens soon"
             voting_open = False
+            voting_date_text = f"Opens on {_format_utc_date(event.voting_opens_at)}"
         elif event.voting_opens_at and (not event.voting_closes_at or now <= event.voting_closes_at):
             voting_status = "Open"
             voting_open = True
+            if event.voting_closes_at:
+                voting_date_text = f"Open until {_format_utc_date(event.voting_closes_at)}"
+            else:
+                voting_date_text = "Open now"
 
         standings = norm_services.get_published_standings(event.slug)
         published_run = standings["published_run"]
@@ -66,8 +83,10 @@ def landing_page_view(request):
         "prizes": prizes,
         "submissions_status": submissions_status,
         "submissions_open": submissions_open,
+        "submissions_date_text": submissions_date_text,
         "voting_status": voting_status,
         "voting_open": voting_open,
+        "voting_date_text": voting_date_text,
         "published_run": published_run,
         "top_standings": top_standings,
         "actor": request.actor,
