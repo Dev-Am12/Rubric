@@ -25,7 +25,7 @@
       <li>Compute the event-wide average and variance across all counted ballots.</li>
       <li>Pull each judge's own average and variance toward the event pool with a fixed prior strength of 4. With 3 ballots, a judge's own data gets 3/7 weight and the pool gets 4/7; with 10 ballots, the judge gets 10/14.</li>
       <li>Convert each ballot into how far it sits above or below that judge's adjusted average, measured in adjusted standard deviations.</li>
-      <li>Average those standardized scores across the judges who reviewed a project, then map the result back onto the 1–5 scale (clipped to 1–5).</li>
+      <li>Average those standardized scores across the judges who reviewed a project, then map the result back onto the <span class="term-rubric">rubric</span>'s weighted score scale (clipped between 1 and the highest possible weighted ballot value).</li>
     </ol>
     <p>Each judge contributes equally to a project's average. If judges form disconnected groups with no shared projects, each group is calibrated separately.</p>
   </section>

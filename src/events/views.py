@@ -75,7 +75,10 @@ def landing_page_view(request):
         published_run = standings["published_run"]
         if published_run is not None:
             top_rows = standings["rows"][:5]
-            top_standings = norm_services._annotate_score_shifts(top_rows)
+            top_standings = norm_services._annotate_score_shifts(
+                top_rows,
+                score_max=published_run.parameters.get("score_max"),
+            )
 
     context = {
         "event": event,

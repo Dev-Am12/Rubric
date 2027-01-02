@@ -1085,6 +1085,12 @@ time, .tabular, .num {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.page-header-actions form {
+  margin: 0;
 }
 
 /* ==========================================================================
@@ -1228,6 +1234,8 @@ time, .tabular, .num {
 
 .table-scroll {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   background-color: var(--surface);
@@ -1272,8 +1280,12 @@ time, .tabular, .num {
 
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: var(--space-6);
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-4);
+}
+
+.stat-grid > * {
+  min-width: 0;
 }
 
 .stat {
@@ -1407,6 +1419,7 @@ time, .tabular, .num {
   color: var(--ink);
   font-size: var(--text-base);
   margin-bottom: var(--space-4);
+  overflow-wrap: anywhere;
 }
 
 .notice-ok {
@@ -1559,6 +1572,14 @@ time, .tabular, .num {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: var(--space-6);
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 36rem) {
+  .panel {
+    padding: var(--space-4);
+  }
 }
 
 .mono {
@@ -1739,6 +1760,10 @@ time, .tabular, .num {
   gap: var(--space-4);
 }
 
+.evidence-grid > * {
+  min-width: 0;
+}
+
 .evidence-grid-wide {
   grid-column: 1 / -1;
 }
@@ -1789,6 +1814,10 @@ time, .tabular, .num {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
+}
+
+.stat-grid-tight > * {
+  min-width: 0;
 }
 
 .card-header-line {

@@ -48,6 +48,27 @@ def _variance(values, mean=None):
     return math.fsum((value - center) ** 2 for value in ordered) / len(ordered)
 
 
+def _event_max_score(event):
+    """Return the highest possible weighted ballot value for an event's rubric.
+
+    Falls back to 5.0 when no rubric or positive-weight criteria exist.
+    For standard 1-5 rubrics (all criteria max_score=5), returns exactly 5.0.
+    """
+    from judging.models import RubricCriterion
+
+    criteria = list(
+        RubricCriterion.objects.filter(rubric__event=event).values('weight', 'max_score')
+    )
+    weight_total = sum((Decimal(c['weight']) for c in criteria), Decimal('0'))
+    if not criteria or weight_total <= 0:
+        return 5.0
+    weighted_max = sum(
+        (Decimal(c['weight']) * Decimal(c['max_score']) for c in criteria),
+        Decimal('0'),
+    )
+    return float(weighted_max / weight_total)
+
+
 def _collapse_ballot(ballot):
     weighted_values = []
     for ballot_score in ballot.scores.all():
@@ -171,6 +192,7 @@ def run(actor, target_k=None, allow_disconnected_ranking=False):
     if not actor.is_organizer or actor.event is None:
         raise PermissionDenied
 
+    score_max = _event_max_score(actor.event)
     projects = list(Project.objects.filter(event=actor.event).select_related('is_duplicate_of'))
     projects.sort(key=_stable_key)
     projects_by_id = {project.pk: project for project in projects}
@@ -320,7 +342,7 @@ def run(actor, target_k=None, allow_disconnected_ranking=False):
         mu0, sigma0_squared = pools[component_id]
         project_z = _mean(z_values_by_project[project_id])
         normalized = mu0 + project_z * math.sqrt(max(0.0, sigma0_squared))
-        normalized = min(5.0, max(1.0, normalized))
+        normalized = min(score_max, max(1.0, normalized))
         if not math.isfinite(normalized):
             raise ValueError('Normalization produced a non-finite project score')
         normalized_by_project[project_id] = {
@@ -401,6 +423,7 @@ def run(actor, target_k=None, allow_disconnected_ranking=False):
     parameters = {
         'kappa0': KAPPA0,
         'nu0': NU0,
+        'score_max': score_max,
         'target_k': target,
         'target_k_source': target_source,
         'allow_disconnected_ranking': bool(allow_disconnected_ranking),
@@ -922,7 +945,7 @@ def unpublish_run(actor, run_id):
     return run_record
 
 
-def _annotate_score_shifts(rows):
+def _annotate_score_shifts(rows, score_max=None):
     """Compute shared-scale SVG coordinates for score-shift rows (pure data, no inline CSS)."""
     values = [
         float(v)
@@ -933,18 +956,21 @@ def _annotate_score_shifts(rows):
     if not values:
         return rows
 
+    upper_bound = float(score_max) if score_max is not None else max(5.0, max(values))
+    upper_bound = max(upper_bound, max(values))
+
     lo = min(values)
     hi = max(values)
     span = hi - lo
     if span < 0.25:
         mid = (lo + hi) / 2.0
         lo = max(1.0, mid - 0.125)
-        hi = min(5.0, mid + 0.125)
+        hi = min(upper_bound, mid + 0.125)
         span = max(hi - lo, 0.25)
     else:
         pad = span * 0.08
         lo = max(1.0, lo - pad)
-        hi = min(5.0, hi + pad)
+        hi = min(upper_bound, hi + pad)
         span = max(hi - lo, 0.01)
 
     def _x(val):
@@ -1006,6 +1032,6 @@ def get_published_standings(event_slug):
         }
         for row in score_rows
     ]
-    _annotate_score_shifts(rows)
+    _annotate_score_shifts(rows, score_max=published_run.parameters.get('score_max'))
     return {'event': event, 'published_run': published_run, 'rows': rows}
 

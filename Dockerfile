@@ -21,11 +21,11 @@ RUN cd /app/src && \
     DJANGO_SECRET_KEY=build-only-secret \
     DJANGO_DEBUG=false \
     DATABASE_URL=sqlite:////tmp/collectstatic.sqlite3 \
-    ENV DJANGO_DEBUG=false \
     python manage.py collectstatic --noinput
 RUN chmod +x /app/entrypoint.sh && chown -R appuser /app
 USER appuser
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONPATH=/app/src
+    ENV DJANGO_DEBUG=false
 EXPOSE 8080
 ENTRYPOINT ["/app/entrypoint.sh"]
