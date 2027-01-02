@@ -8,6 +8,7 @@ Tests for G2 Step 2:
   6. /my/submissions shows participant's own team projects and duplicate-flag banner for tm_07
   7. Gallery HTMX/search filtering by q and track
 """
+from unittest.mock import patch
 
 import json
 from datetime import timedelta
@@ -60,7 +61,7 @@ class GalleryPublicTest(TestCase):
         """Gallery (/projects) responds with 200 OK for anonymous requests."""
         response = self.client.get('/projects')
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Project Gallery')
+        self.assertContains(response, '<h1 class="page-title">Projects</h1>')
 
     def test_gallery_displays_submitted_projects(self):
         """Submitted projects display title, summary, track, and team on one page."""
@@ -120,7 +121,8 @@ class FixtureProjectShownInGalleryTest(TestCase):
     def setUpClass(cls):
         super().setUpClass()
         # Seed the full fixture data into test database
-        call_command('seed_fixtures')
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures')
 
     def test_fixture_projects_appear_in_gallery(self):
         """A real fixture project title appears in the gallery response body."""
@@ -334,7 +336,8 @@ class MySubmissionsViewTest(TestCase):
     """
 
     def setUp(self):
-        call_command('seed_fixtures')
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures')
         self.client = Client()
         self.token = 'rubric_seed_participant_tok_3f4e5d6c7b8a'
 
@@ -350,11 +353,11 @@ class MySubmissionsViewTest(TestCase):
             HTTP_AUTHORIZATION=f'Bearer {self.token}',
         )
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'My Submissions')
+        self.assertContains(response, 'My submissions')
         self.assertContains(response, 'Dry Harbour')
 
         # Check for duplicate banner on prj_07
-        self.assertContains(response, 'Duplicate Submission Flagged')
+        self.assertContains(response, 'Duplicate submission flagged')
         self.assertContains(response, 'flagged as a duplicate of')
         self.assertContains(response, 'prj_41')
 

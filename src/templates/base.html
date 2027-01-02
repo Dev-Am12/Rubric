@@ -1,77 +1,58 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"{% if html_theme_attr %} data-theme="{{ html_theme_attr }}"{% endif %}>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Rubric — Hackathon Judging Integrity{% endblock %}</title>
+  <title>{% block title %}Rubric{% endblock %}</title>
   <link rel="stylesheet" href="/static/css/rubric.css">
   <script src="/static/js/htmx.min.js"></script>
   {% block extra_head %}{% endblock %}
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
   <header class="site-header">
-    <nav class="site-nav" aria-label="Main Navigation">
-      <a href="/" class="brand">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-          <polyline points="2 17 12 22 22 17"></polyline>
-          <polyline points="2 12 12 17 22 12"></polyline>
-        </svg>
-        <span>Rubric</span>
-      </a>
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a href="/" class="brand">Rubric</a>
 
-      <ul class="nav-links">
-        <li><a href="/" id="nav-home">Home</a></li>
-        <li><a href="/projects" id="nav-gallery">Gallery</a></li>
-        {% if request.actor and request.actor.event %}
-          <li><a href="{% url 'voting_ballot' request.actor.event.slug %}" id="nav-vote">Vote</a></li>
-          <li><a href="{% url 'voting_results' request.actor.event.slug %}" id="nav-voting-results">Results</a></li>
-        {% endif %}
-        <li><a href="/my/submissions" id="nav-my-submissions">My Submissions</a></li>
-        {% if request.actor and request.actor.is_judge %}
-          <li><a href="/judge/queue" id="nav-judge-queue">Judge Queue</a></li>
-        {% endif %}
-        {% if request.actor and request.actor.is_organizer %}
-          <li><a href="/organizer" id="nav-organizer-dashboard">Dashboard</a></li>
-          <li><a href="/organizer/events" id="nav-organizer-events">Events</a></li>
-          {% if request.actor.event %}<li><a href="{% url 'organizer_event_dates' request.actor.event.id %}" id="nav-organizer-event-settings">Event Settings</a></li>{% endif %}
-          <li><a href="/organizer/judges" id="nav-organizer-judges">Judges</a></li>
-          <li><a href="/organizer/progress" id="nav-organizer-progress">Progress</a></li>
-          <li><a href="/organizer/rubric" id="nav-organizer-rubric">Rubric</a></li>
-          <li><a href="/organizer/audit-log" id="nav-organizer-audit">Audit Log</a></li>
-        {% endif %}
-        <li><a href="/teams/new" id="nav-team-new">Create Team</a></li>
-        <li><a href="/projects/new" id="nav-submit" class="btn btn-secondary" style="padding: 0.25rem 0.75rem; font-size: 0.875rem;">Submit Project</a></li>
-      </ul>
+      <button type="button" class="nav-toggle" popovertarget="site-menu" aria-controls="site-menu">
+        Menu
+      </button>
 
+      <div id="site-menu" popover class="site-menu">
+        <ul class="nav-links">
+          {% for item in nav_items %}
+            <li>
+              <a href="{{ item.url }}" id="{{ item.id }}"{% if item.is_current %} aria-current="page"{% endif %}>{{ item.label }}</a>
+            </li>
+          {% endfor %}
+        </ul>
 
-      <div class="actor-info" style="display: flex; align-items: center; gap: 0.5rem;">
-        {% if request.actor and not request.actor.is_anonymous %}
-          <span class="actor-badge" id="actor-indicator">
-            {% if request.actor.user.display_name %}
-              {{ request.actor.user.display_name }}
-            {% else %}
-              {{ request.actor.user.email }}
-            {% endif %}
-            {% if request.actor.is_organizer %}
-              (Organizer)
-            {% elif request.actor.is_judge %}
-              (Judge)
-            {% else %}
-              (Participant)
-            {% endif %}
-          </span>
-          <a href="/logout" id="nav-logout" style="font-size: 0.8125rem; color: var(--text-secondary, #64748b); text-decoration: none;">Log Out</a>
-        {% else %}
-          <span class="actor-badge" id="actor-indicator">Anonymous</span>
-          <a href="/login" id="nav-login" style="font-size: 0.8125rem; color: var(--accent, #2563eb); text-decoration: none; font-weight: 500;">Log In</a>
-          <a href="/accounts/register" id="nav-register" style="font-size: 0.8125rem; color: var(--text-secondary, #64748b); text-decoration: none;">Register</a>
-        {% endif %}
+        <div class="nav-account">
+          <form method="post" action="{% url 'set_theme' %}" class="theme-switch" aria-label="Color theme">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" name="theme" value="system" class="theme-btn" aria-pressed="{% if theme_preference == 'system' %}true{% else %}false{% endif %}">System</button>
+            <button type="submit" name="theme" value="light" class="theme-btn" aria-pressed="{% if theme_preference == 'light' %}true{% else %}false{% endif %}">Light</button>
+            <button type="submit" name="theme" value="dark" class="theme-btn" aria-pressed="{% if theme_preference == 'dark' %}true{% else %}false{% endif %}">Dark</button>
+          </form>
+
+          {% if nav_authenticated %}
+            <span class="nav-account-name" id="actor-indicator">{{ nav_account_name }}</span>
+            <a href="{% url 'logout' %}" id="nav-logout">Log out</a>
+          {% else %}
+            <a href="{% url 'login' %}" id="nav-login" class="btn btn-secondary"{% if nav_login_current %} aria-current="page"{% endif %}>Sign in</a>
+          {% endif %}
+        </div>
       </div>
     </nav>
   </header>
 
-  <main class="main-content">
+  {% if demo_mode %}
+    <div class="demo-banner" role="status">Demo: data resets daily. The first load after a quiet period can be slow.</div>
+  {% endif %}
+
+  <main id="main-content" class="main-content" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
 </body>

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Standings · {{ event.name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-header-text">
+    <h1 class="page-title">Standings: {{ event.name }}</h1>
+    {% if published_run %}
+      <p class="page-subtitle">
+        Published <span class="tabular">{{ published_run.published_at|date:"Y-m-d H:i" }} UTC</span>.
+        Hollow ring marks raw average; filled dot marks adjusted score.
+      </p>
+    {% else %}
+      <p class="page-subtitle">Official standings have not been published yet.</p>
+    {% endif %}
+  </div>
+  <div class="page-header-actions">
+    <a href="{% url 'how_scoring_works' %}" class="btn btn-secondary">How scoring works</a>
+  </div>
+</div>
+
+<section class="section-block">
+  {% if not published_run %}
+    <div class="empty-state">
+      <h2>Standings are not published</h2>
+      <p>No standings have been published for this event yet. Check back after judging is finalized.</p>
+    </div>
+  {% elif not rows %}
+    <div class="empty-state">
+      <h2>No ranked projects</h2>
+      <p>No ranked projects are included in the published standings.</p>
+    </div>
+  {% else %}
+    <div class="table-scroll">
+      <table class="data-table standings-table">
+        <thead>
+          <tr>
+            <th class="num">Rank</th>
+            <th>Project</th>
+            <th class="standings-col-desktop">Team</th>
+            <th class="standings-col-desktop">Raw average ○ to adjusted score ●</th>
+            <th class="num standings-col-desktop">Raw average</th>
+            <th class="num">Adjusted score</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td class="num">{{ row.rank }}</td>
+              <td>
+                <a href="{% url 'project_detail' id=row.project_id %}">{{ row.project_title }}</a>
+                {% if row.track_name %}
+                  <div class="shift-track">{{ row.track_name }}</div>
+                {% endif %}
+                <div class="standings-meta-mobile">{{ row.team_name }}</div>
+              </td>
+              <td class="standings-col-desktop">{{ row.team_name }}</td>
+              <td class="shift-cell standings-col-desktop">
+                {% if row.shift %}
+                  <svg viewBox="0 0 240 16" class="shift-svg" role="img" aria-label="Raw average {{ row.shift.raw_text }}, adjusted score {{ row.shift.adj_text }}">
+                    <line x1="10" y1="8" x2="230" y2="8" class="shift-svg-axis"></line>
+                    <line x1="{{ row.shift.raw_x }}" y1="8" x2="{{ row.shift.adj_x }}" y2="8" class="shift-svg-line"></line>
+                    <circle cx="{{ row.shift.raw_x }}" cy="8" r="{% if row.shift.close %}6{% else %}4.5{% endif %}" class="shift-svg-raw"></circle>
+                    <circle cx="{{ row.shift.adj_x }}" cy="8" r="{% if row.shift.close %}3{% else %}4{% endif %}" class="shift-svg-adj"></circle>
+                  </svg>
+                {% endif %}
+              </td>
+              <td class="num standings-col-desktop">{{ row.raw_mean|floatformat:2 }}</td>
+              <td class="num">
+                <span class="score-accent">{{ row.normalized_mean|floatformat:2 }}</span>
+                <span class="standings-raw-mobile">Raw {{ row.raw_mean|floatformat:2 }}</span>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="field-help section-note">
+      Judge names, per-judge scores, and comments are never shown on public standings.
+      <a href="{% url 'how_scoring_works' %}">How scoring works</a>.
+    </p>
+  {% endif %}
+</section>
+{% endblock %}

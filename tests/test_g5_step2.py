@@ -215,7 +215,8 @@ class G5Step2DuplicateDetectorAndStickyRestoreTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        call_command('seed_fixtures', stdout=io.StringIO())
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures', stdout=io.StringIO())
         cls.event = Event.objects.get(external_id='evt_01')
         cls.organizer = User.objects.get(email='organizer@rubric.local')
         cls.organizer_actor = Actor(cls.organizer, cls.event)
@@ -256,7 +257,8 @@ class G5Step2DuplicateDetectorAndStickyRestoreTests(TestCase):
         self.assertTrue(restored.duplicate_override)
 
         # 4. seed_fixtures re-run preserves the restored state
-        call_command('seed_fixtures', stdout=io.StringIO())
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures', stdout=io.StringIO())
         earlier.refresh_from_db()
         self.assertIsNone(earlier.is_duplicate_of)
         self.assertTrue(earlier.duplicate_override)
@@ -273,7 +275,8 @@ class G5Step2AuditRoutesAuthzTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        call_command('seed_fixtures', stdout=io.StringIO())
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures', stdout=io.StringIO())
         cls.event = Event.objects.get(external_id='evt_01')
         # Use seeded persona tokens:
         from importer.management.commands.seed_fixtures import SEED_TOKENS

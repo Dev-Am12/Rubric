@@ -1,3 +1,4 @@
+from unittest.mock import patch
 import json
 from datetime import timedelta
 import importlib.util
@@ -22,7 +23,8 @@ from voting.models import Vote, VoteAttempt, VoteAttemptOutcome
 class VotingPseudonymTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command('seed_fixtures', stdout=StringIO())
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures', stdout=StringIO())
         cls.event = Event.objects.get(external_id='evt_01')
         cls.project_41 = Project.objects.get(external_id='prj_41')
         cls.project_40 = Project.objects.get(external_id='prj_40')
@@ -189,7 +191,8 @@ class VotingPseudonymTests(TestCase):
 class VotingWindowNowTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command('seed_fixtures', stdout=StringIO())
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures', stdout=StringIO())
         cls.event = Event.objects.get(external_id='evt_01')
         cls.organizer = User.objects.get(email='organizer@rubric.local')
         cls.actor = Actor(cls.organizer, cls.event)

@@ -84,15 +84,18 @@ def save_ballot(actor, assignment_id, scores, comment=None, is_complete=False):
     ballot, _ = Ballot.objects.get_or_create(assignment=assignment)
     if not is_complete and ballot.is_complete:
         return ballot
-    if comment is not None:
-        ballot.comment = comment
+
+    was_complete = ballot.is_complete
+    existing_scores_qs = list(ballot.scores.select_related('criterion'))
+    existing_by_criterion_id = {s.criterion_id: s.value for s in existing_scores_qs}
 
     rubric = assignment.project.event.rubrics.first()
     if scores and rubric is None:
         raise ValueError('This event has no rubric')
+    rubric_criteria = []
     criteria = {}
     if rubric is not None:
-        rubric_criteria = list(rubric.criteria.all())
+        rubric_criteria = list(rubric.criteria.all().order_by('order', 'id'))
         criteria = {str(c.pk): c for c in rubric_criteria}
         criteria.update({c.name: c for c in rubric_criteria})
 
@@ -116,6 +119,22 @@ def save_ballot(actor, assignment_id, scores, comment=None, is_complete=False):
                 raise ValueError(f'Score for {criterion.name} must be between 0 and {criterion.max_score}.')
             validated_scores.append((criterion, numeric_value))
 
+    incoming_by_criterion_id = {criterion.pk: numeric_value for criterion, numeric_value in validated_scores}
+    effective_by_criterion_id = {**existing_by_criterion_id, **incoming_by_criterion_id}
+
+    if is_complete:
+        if rubric is None:
+            raise ValueError('Cannot submit a ballot because this event has no rubric.')
+        if not rubric_criteria:
+            raise ValueError('Cannot submit a ballot because the rubric has no criteria.')
+        missing = [c.name for c in rubric_criteria if c.pk not in effective_by_criterion_id]
+        if missing:
+            raise ValueError(
+                f"Please score every rubric criterion before submitting. Missing: {', '.join(missing)}."
+            )
+
+    if comment is not None:
+        ballot.comment = comment
     if is_complete:
         ballot.is_complete = True
         ballot.submitted_at = timezone.now()
@@ -131,15 +150,27 @@ def save_ballot(actor, assignment_id, scores, comment=None, is_complete=False):
 
     if is_complete:
         from services import audit
+        new_scores = {
+            c.name: f"{effective_by_criterion_id[c.pk]:.2f}"
+            for c in rubric_criteria
+        }
+        payload = {
+            'assignment_id': assignment.pk,
+            'project_id': assignment.project_id,
+            'scores_count': len(new_scores),
+            'scores': new_scores,
+            'resubmission': was_complete,
+        }
+        if was_complete:
+            payload['previous_scores'] = {
+                s.criterion.name: f"{s.value:.2f}"
+                for s in sorted(existing_scores_qs, key=lambda s: (s.criterion.order, s.criterion_id))
+            }
         audit.record(
             actor=actor,
             action='ballot.submit',
             target=ballot,
-            payload={
-                'assignment_id': assignment.pk,
-                'project_id': assignment.project_id,
-                'scores_count': len(validated_scores),
-            },
+            payload=payload,
         )
 
     return ballot
@@ -368,6 +399,8 @@ def create_judge_invite(actor, event, email, track_ids=None):
     Returns (invite, raw_token).
     """
     require_event_role(actor, event, EventRole.ORGANIZER)
+    from rubric.demo_mode import refuse_in_demo
+    refuse_in_demo("Judge invites")
 
     email = (email or '').strip().lower()
     if not email or '@' not in email:
@@ -438,6 +471,8 @@ def accept_judge_invite(actor, raw_token):
     Audit-logs the acceptance.
     """
     require(actor, not actor.is_anonymous)
+    from rubric.demo_mode import refuse_in_demo
+    refuse_in_demo("Judge invites")
 
     invite = get_judge_invite(raw_token)
     if not invite:

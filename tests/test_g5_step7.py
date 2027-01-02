@@ -21,6 +21,7 @@ Covers:
    - All new routes tested across all six personas (anon, participant, judge_a, judge_b,
      judge_unassigned, organizer).
 """
+from unittest.mock import patch
 
 from datetime import datetime, timedelta, timezone as dt_timezone
 from django.core.management import call_command
@@ -45,7 +46,8 @@ class EventIsolationAndSwitchingTests(TestCase):
     """
 
     def setUp(self):
-        call_command('seed_fixtures')
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures')
         self.fixture_event = Event.objects.get(external_id='evt_01')
         self.assertTrue(self.fixture_event.is_current)
 
@@ -192,7 +194,8 @@ class DeadlineEnforcementTests(TestCase):
     """
 
     def setUp(self):
-        call_command('seed_fixtures')
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures')
         self.event = Event.objects.get(external_id='evt_01')
         self.part_token = SEED_TOKENS['participant']
         self.client = Client()
@@ -229,7 +232,8 @@ class OrganizerBootstrapCommandTests(TestCase):
     """
 
     def setUp(self):
-        call_command('seed_fixtures')
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures')
         self.event = Event.objects.get(external_id='evt_01')
 
     def test_bootstrap_organizer_success(self):
@@ -308,7 +312,8 @@ class LandingPageViewTests(TestCase):
     """
 
     def setUp(self):
-        call_command('seed_fixtures')
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures')
         self.client = Client()
 
     def test_landing_page_renders_current_event_details(self):
@@ -335,7 +340,8 @@ class AuthzMatrixSixPersonasTests(TestCase):
     """
 
     def setUp(self):
-        call_command('seed_fixtures')
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures')
         self.event = Event.objects.get(external_id='evt_01')
         self.track = self.event.tracks.first()
         self.prize = self.event.prizes.first() or Prize.objects.create(

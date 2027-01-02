@@ -32,10 +32,26 @@ class DemoLoginSwitchTests(TestCase):
     tokens or persona accounts, and prints how to run create_organizer instead.
     """
 
-    def test_demo_logins_enabled_by_default(self):
-        """When RUBRIC_SEED_DEMO_LOGINS is unset or true, demo tokens are generated."""
+    def test_demo_logins_disabled_by_default(self):
+        """When RUBRIC_SEED_DEMO_LOGINS is unset, no demo tokens or persona accounts are created."""
         out = io.StringIO()
         with patch.dict('os.environ', {}, clear=True):
+            call_command('seed_fixtures', stdout=out)
+
+        output = out.getvalue()
+        self.assertIn("without demo logins (RUBRIC_SEED_DEMO_LOGINS=false)", output)
+        self.assertIn("create_organizer", output)
+        self.assertNotIn("test logins:", output)
+
+        # Core fixture data MUST still be imported
+        self.assertTrue(Event.objects.filter(external_id='evt_01').exists())
+        self.assertFalse(AuthToken.objects.filter(label__startswith="seed:").exists())
+        self.assertFalse(User.objects.filter(email='organizer@rubric.local').exists())
+
+    def test_demo_logins_enabled_via_env(self):
+        """When RUBRIC_SEED_DEMO_LOGINS is true, demo tokens are generated."""
+        out = io.StringIO()
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
             call_command('seed_fixtures', stdout=out)
 
         output = out.getvalue()

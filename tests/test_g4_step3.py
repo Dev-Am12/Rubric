@@ -5,6 +5,7 @@ Tests for G4 Step 3:
 - /organizer/normalization: Trigger run, raw/normalized/rank-change table (Normalization Proof artifact).
 - Real /api/export.csv: Organizer-only auth (401/403 for anon/participant), real per-project CSV data with flags.
 """
+from unittest.mock import patch
 
 import csv
 import io
@@ -22,7 +23,8 @@ from submissions.models import Project
 class OrganizerDashboardAndExportTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command('seed_fixtures', stdout=io.StringIO())
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures', stdout=io.StringIO())
         cls.event = Event.objects.get(external_id='evt_01')
 
         cls.organizer_user = User.objects.get(email='organizer@rubric.local')
@@ -111,7 +113,7 @@ class OrganizerDashboardAndExportTests(TestCase):
         self.assertEqual(response.context['n_components'], 1)
         self.assertEqual(response.context['total_judges'], 30)
         self.assertAlmostEqual(response.context['fiedler_value'], 0.0875, delta=0.005)
-        self.assertContains(response, '1 connected component · 30/30 judges')
+        self.assertContains(response, 'All 30 judges are connected in 1 group')
 
         # 2. Constant Judge Flag: jdg_07
         constant_judge_ids = [j['judge_external_id'] for j in response.context['constant_judges']]
@@ -131,7 +133,7 @@ class OrganizerDashboardAndExportTests(TestCase):
         self.assertContains(response, 'prj_07')
         self.assertContains(response, 'prj_41')
         self.assertContains(response, 'tm_07')
-        self.assertContains(response, '[restore]')
+        self.assertContains(response, '>Restore</button>')
 
         # 5. Live progress numbers: 33/41 projects have >= 3 reviews
         self.assertEqual(response.context['total_projects'], 41)
@@ -173,7 +175,7 @@ class OrganizerDashboardAndExportTests(TestCase):
         response = self.client.get('/organizer/assignments', **self._auth_header(self.organizer_token))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['n_components'], 1)
-        self.assertContains(response, 'Graph Health & Connectivity Report')
+        self.assertContains(response, 'Connectivity report')
 
         # POST triggers an AssignmentRun
         initial_run_count = AssignmentRun.objects.filter(event=self.event).count()
@@ -187,7 +189,7 @@ class OrganizerDashboardAndExportTests(TestCase):
 
         # Subsequent GET shows latest run in history
         res_after = self.client.get('/organizer/assignments', **self._auth_header(self.organizer_token))
-        self.assertContains(res_after, 'AssignmentRun History')
+        self.assertContains(res_after, 'Run history')
         self.assertIsNotNone(res_after.context['latest_run'])
         self.assertEqual(res_after.context['latest_run'].target_k, 3)
 
@@ -199,13 +201,13 @@ class OrganizerDashboardAndExportTests(TestCase):
         # GET shows Normalization Proof table with raw/norm ranks and rank changes
         response = self.client.get('/organizer/normalization', **self._auth_header(self.organizer_token))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'The Normalization Proof Table')
-        self.assertContains(response, 'empirical_bayes_shrinkage_v1')
+        self.assertContains(response, 'Rankings table')
+        self.assertContains(response, 'Shrinkage (v1)')
         self.assertContains(response, 'Norm Rank')
         self.assertContains(response, 'Δ Rank')
 
-        # Excluded duplicate project is marked EXCLUDED
-        self.assertContains(response, 'EXCLUDED')
+        # Excluded duplicate project is marked Excluded
+        self.assertContains(response, 'Excluded')
 
         # POST triggers a new NormalizationRun
         initial_norm_count = NormalizationRun.objects.filter(event=self.event).count()

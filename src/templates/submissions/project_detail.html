@@ -4,181 +4,171 @@
 {% block title %}{{ project.title }} — Rubric{% endblock %}
 
 {% block content %}
-<div class="page-header" style="margin-bottom: var(--space-lg);">
-  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-md); flex-wrap: wrap;">
-    <div>
-      <div style="display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-xs);">
-        <h1 class="page-title" id="detail-title">{{ project.title }}</h1>
-        {% if project.status == 'SUBMITTED' %}
-          <span class="badge badge-submitted" id="status-badge">Submitted</span>
-        {% else %}
-          <span class="badge badge-draft" id="status-badge">Draft</span>
-        {% endif %}
-      </div>
-      <p class="page-subtitle" id="detail-summary">{{ project.summary }}</p>
+<div class="page-header">
+  <div class="page-header-text">
+    <div class="title-with-badge">
+      <h1 class="page-title" id="detail-title">{{ project.title }}</h1>
+      {% if project.status == 'SUBMITTED' %}
+        <span class="badge badge-ok" id="status-badge">Submitted</span>
+      {% else %}
+        <span class="badge badge-neutral" id="status-badge">Draft</span>
+      {% endif %}
     </div>
-
-    {% if is_owner or is_org %}
-      <div style="display: flex; gap: var(--space-sm);">
-        <a href="/projects/{{ project.id }}/edit" class="btn btn-secondary" id="edit-btn">
-          Edit Submission
-        </a>
-      </div>
+    {% if project.summary %}
+      <p class="page-subtitle" id="detail-summary">{{ project.summary }}</p>
     {% endif %}
   </div>
+
+  {% if is_owner or is_org %}
+    <div class="page-header-actions">
+      <a href="{% url 'project_edit' id=project.id %}" class="btn btn-secondary" id="edit-btn">Edit submission</a>
+    </div>
+  {% endif %}
 </div>
 
 {% if project.is_duplicate_of %}
-  <div class="banner banner-warning" id="duplicate-banner">
-    <div class="banner-title">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-        <line x1="12" y1="9" x2="12" y2="13"></line>
-        <line x1="12" y1="17" x2="12.01" y2="17"></line>
-      </svg>
-      <span>Duplicate Submission Flagged</span>
-    </div>
+  <div class="notice notice-warn" id="duplicate-banner" role="note">
+    <p><strong>Duplicate submission flagged</strong></p>
     <p>
       This project has been flagged as a duplicate of
-      <a href="/projects/{{ project.is_duplicate_of.id }}" id="duplicate-link">
+      <a href="{% url 'project_detail' id=project.is_duplicate_of.id %}" id="duplicate-link">
         <strong>{{ project.is_duplicate_of.title }}</strong>
         {% if project.is_duplicate_of.external_id %}({{ project.is_duplicate_of.external_id }}){% endif %}
       </a>.
     </p>
     {% if project.duplicate_flag_reason %}
-      <p class="duplicate-reason" id="duplicate-reason">Reason: {{ project.duplicate_flag_reason }}</p>
+      <p class="field-help" id="duplicate-reason">Reason: {{ project.duplicate_flag_reason }}</p>
     {% endif %}
   </div>
 {% endif %}
 
-<div class="detail-layout">
-  <div class="detail-main">
-    <section class="detail-section">
+<div class="project-layout">
+  <div class="project-main">
+    <section class="section-block">
       <h2>Description</h2>
-      <div class="detail-text" id="detail-description">
-        {{ project.description|default:"No detailed description provided." }}
-      </div>
+      <div class="reading-body" id="detail-description">{{ project.description|default:"No detailed description provided." }}</div>
     </section>
 
+    {% if project.custom_answers %}
+      <section class="section-block">
+        <h2>Additional information</h2>
+        <dl class="compact-list">
+          {% for question, answer in project.custom_answers.items %}
+            <div class="compact-row">
+              <dt>{{ question }}</dt>
+              <dd>{{ answer }}</dd>
+            </div>
+          {% endfor %}
+        </dl>
+      </section>
+    {% endif %}
+
     {% if project.status == 'SUBMITTED' %}
-      <section class="detail-section" id="project-comments">
+      <section class="section-block" id="project-comments">
         <h2>Comments</h2>
-        {% for comment in comments %}
-          <article class="card" style="margin: 0.75rem 0; padding: 1rem;">
-            <p>{{ comment.body }}</p>
-            <small>{{ comment.author.display_name|default:"Open-link voter" }} · {{ comment.created_at|date:"M d, Y H:i" }}</small>
-            {% if is_org %}
-              {% if comment.is_flagged %}<strong>Hidden from public</strong>{% endif %}
-              <form method="post" action="{% url 'organizer_comment_flag' comment.id %}">
-                {% csrf_token %}
-                <input type="hidden" name="flagged" value="{% if comment.is_flagged %}false{% else %}true{% endif %}">
-                <button class="btn btn-secondary" type="submit">{% if comment.is_flagged %}Unflag{% else %}Flag and hide{% endif %}</button>
-              </form>
-            {% endif %}
-          </article>
-        {% empty %}
-          <p>No comments yet.</p>
-        {% endfor %}
+        {% if comments %}
+          <ul class="comment-list">
+            {% for comment in comments %}
+              <li class="comment-item">
+                <p>{{ comment.body }}</p>
+                <div class="comment-meta">
+                  <span>{{ comment.author.display_name|default:"Open-link voter" }}</span>
+                  <span class="tabular">{{ comment.created_at|date:"M j, Y H:i" }}</span>
+                  {% if is_org and comment.is_flagged %}
+                    <span class="badge badge-warn">Hidden from public</span>
+                  {% endif %}
+                </div>
+                {% if is_org %}
+                  <form method="post" action="{% url 'organizer_comment_flag' comment.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="flagged" value="{% if comment.is_flagged %}false{% else %}true{% endif %}">
+                    <button class="btn btn-secondary" type="submit">{% if comment.is_flagged %}Unflag{% else %}Flag and hide{% endif %}</button>
+                  </form>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="field-help">No comments yet.</p>
+        {% endif %}
+
         {% if can_comment %}
-          <form method="post" action="{% url 'project_comment_create' project.id %}" class="form-card">
+          <form method="post" action="{% url 'project_comment_create' project.id %}" class="comment-form">
             {% csrf_token %}
-            <div class="form-group">
-              <label class="form-label" for="comment-body">Add a comment</label>
-              <textarea class="form-textarea" id="comment-body" name="body" maxlength="2000" required></textarea>
-              <span class="form-help">Comments are shown publicly unless an organizer flags them.</span>
+            <div class="field">
+              <label class="field-label" for="comment-body">Add a comment</label>
+              <textarea class="textarea" id="comment-body" name="body" maxlength="2000" required aria-describedby="comment-help"></textarea>
+              <span class="field-help" id="comment-help">Comments are shown publicly unless an organizer flags them.</span>
             </div>
             <button class="btn btn-primary" type="submit">Post comment</button>
           </form>
         {% elif comment_auth_required %}
-          <p><a href="{{ comment_login_url }}">Sign in to comment during this event's voting window.</a></p>
+          <p class="section-note"><a href="{{ comment_login_url }}">Sign in to comment during this event's voting window.</a></p>
         {% elif comment_status %}
-          <p class="form-help">{{ comment_status }}</p>
+          <p class="field-help section-note">{{ comment_status }}</p>
         {% endif %}
-      </section>
-    {% endif %}
-
-    {% if project.custom_answers %}
-      <section class="detail-section">
-        <h2>Additional Information</h2>
-        {% for question, answer in project.custom_answers.items %}
-          <div style="margin-bottom: var(--space-md);">
-            <h3 style="font-size: 0.9375rem; color: var(--text-muted); margin-bottom: var(--space-2xs);">{{ question }}</h3>
-            <p style="font-size: 0.9375rem;">{{ answer }}</p>
-          </div>
-        {% endfor %}
       </section>
     {% endif %}
   </div>
 
-  <aside class="detail-sidebar">
-    <section class="detail-section">
-      <h3>Project Metadata</h3>
-      <div class="meta-row">
-        <span class="meta-label">Team</span>
-        <span class="meta-value" id="meta-team">{{ project.team.name }}</span>
-      </div>
-      <div class="meta-row">
-        <span class="meta-label">Track</span>
-        <span class="meta-value" id="meta-track">{{ project.track.name }}</span>
-      </div>
-      <div class="meta-row">
-        <span class="meta-label">Event</span>
-        <span class="meta-value">{{ project.event.name }}</span>
-      </div>
-      <div class="meta-row">
-        <span class="meta-label">Status</span>
-        <span class="meta-value">{{ project.get_status_display }}</span>
-      </div>
-      {% if project.submitted_at %}
-        <div class="meta-row">
-          <span class="meta-label">Submitted</span>
-          <span class="meta-value">{{ project.submitted_at|date:"M d, Y H:i" }}</span>
+  <aside class="project-aside">
+    <section class="section-block">
+      <h2>Project details</h2>
+      <dl class="compact-list">
+        <div class="compact-row">
+          <dt>Team</dt>
+          <dd id="meta-team">{{ project.team.name }}</dd>
         </div>
-      {% endif %}
+        <div class="compact-row">
+          <dt>Track</dt>
+          <dd id="meta-track">{{ project.track.name }}</dd>
+        </div>
+        <div class="compact-row">
+          <dt>Event</dt>
+          <dd>{{ project.event.name }}</dd>
+        </div>
+        <div class="compact-row">
+          <dt>Status</dt>
+          <dd>{{ project.get_status_display }}</dd>
+        </div>
+        {% if project.submitted_at %}
+          <div class="compact-row">
+            <dt>Submitted</dt>
+            <dd class="tabular">{{ project.submitted_at|date:"M j, Y H:i" }}</dd>
+          </div>
+        {% endif %}
+      </dl>
     </section>
 
     {% if project.repo_url|safe_link or project.demo_video_url|safe_link or project.live_url|safe_link %}
-      <section class="detail-section">
-        <h3>Links</h3>
-        <ul class="links-list">
+      <section class="section-block">
+        <h2>Links</h2>
+        <ul class="compact-list">
           {% if project.repo_url|safe_link %}
-            <li>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
-              <a href="{{ project.repo_url|safe_link }}" target="_blank" rel="noopener noreferrer" id="link-repo">Source Repository</a>
-            </li>
+            <li class="compact-row"><a href="{{ project.repo_url|safe_link }}" target="_blank" rel="noopener noreferrer" id="link-repo">Source repository</a></li>
           {% endif %}
           {% if project.demo_video_url|safe_link %}
-            <li>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
-              <a href="{{ project.demo_video_url|safe_link }}" target="_blank" rel="noopener noreferrer" id="link-demo">Demo Video</a>
-            </li>
+            <li class="compact-row"><a href="{{ project.demo_video_url|safe_link }}" target="_blank" rel="noopener noreferrer" id="link-demo">Demo video</a></li>
           {% endif %}
           {% if project.live_url|safe_link %}
-            <li>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-              <a href="{{ project.live_url|safe_link }}" target="_blank" rel="noopener noreferrer" id="link-live">Live Deployment</a>
-            </li>
+            <li class="compact-row"><a href="{{ project.live_url|safe_link }}" target="_blank" rel="noopener noreferrer" id="link-live">Live deployment</a></li>
           {% endif %}
         </ul>
       </section>
     {% endif %}
 
     {% if project.tech_tags %}
-      <section class="detail-section">
-        <h3>Technologies</h3>
-        <div class="card-tags">
+      <section class="section-block">
+        <h2>Technologies</h2>
+        <div class="tag-list">
           {% for tag in project.tech_tags %}
-            <span class="tag-pill">{{ tag }}</span>
+            <span class="tag">{{ tag }}</span>
           {% endfor %}
         </div>
       </section>
     {% endif %}
 
-    <div style="margin-top: var(--space-sm);">
-      <a href="/projects" class="btn btn-secondary" style="width: 100%;">
-        &larr; Back to Gallery
-      </a>
-    </div>
+    <p><a href="{% url 'gallery' %}" class="btn btn-secondary">Back to projects</a></p>
   </aside>
 </div>
 {% endblock %}

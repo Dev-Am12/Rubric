@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: rubric-demo
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: RUBRIC_PRODUCTION
+        value: "true"
+      - key: RUBRIC_DEMO_MODE
+        value: "true"
+      - key: RUBRIC_CLIENT_IP_HEADER
+        value: CF-Connecting-IP
+      - key: DATABASE_URL
+        sync: false
+      - key: DJANGO_SECRET_KEY
+        sync: false
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false

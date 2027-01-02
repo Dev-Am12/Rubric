@@ -2,24 +2,26 @@
 {% block title %}Vote · {{ ballot.event.name }}{% endblock %}
 {% block content %}
 <div class="page-header">
-  <h1 class="page-title">Vote in {{ ballot.event.name }}</h1>
-  <p class="page-subtitle">Projects appear in a stable, voter-specific order.</p>
-  {% if ballot.mode == 'OPEN' %}
-    <p class="page-subtitle">Open voting is best-effort: people on the same network share a ballot. Use signed-in voting when the result matters.</p>
-  {% endif %}
+  <div class="page-header-text">
+    <h1 class="page-title">Vote in {{ ballot.event.name }}</h1>
+    <p class="page-subtitle">Projects appear in a stable, voter-specific order.</p>
+    {% if ballot.mode == 'OPEN' %}
+      <p class="field-help">Open voting is best-effort: people on the same network share a ballot. Use signed-in voting when the result matters.</p>
+    {% endif %}
+  </div>
 </div>
 
 {% if ballot.voting_state == 'not_started' %}
-  <div class="banner banner-warning" role="status">Voting has not opened yet.</div>
+  <div class="notice notice-warn" role="status">Voting has not opened yet.</div>
 {% elif ballot.voting_state == 'closed' %}
-  <div class="banner banner-closed" role="status">Voting is closed.</div>
+  <div class="notice notice-danger" role="status">Voting is closed.</div>
 {% elif not ballot.can_vote %}
-  <div class="banner banner-warning" role="status">Organizer accounts can review the ballot but cannot vote.</div>
+  <div class="notice notice-warn" role="status">Organizer accounts can review the ballot but cannot vote.</div>
 {% endif %}
 
-<section class="detail-section" aria-live="polite">
-  <p class="projects-count">{% include "voting/_vote_budget.html" with oob=False %}</p>
-  <div class="project-grid">
+<section class="section-block" aria-live="polite">
+  <p class="list-count">{% include "voting/_vote_budget.html" with oob=False %}</p>
+  <div class="vote-grid">
     {% for project in ballot.projects %}
       {% include "voting/_vote_card.html" with vote_message="" %}
     {% empty %}

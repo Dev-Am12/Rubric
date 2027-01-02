@@ -7,6 +7,8 @@ on:
 jobs:
   clean-room:
     runs-on: ubuntu-latest
+    env:
+      RUBRIC_SEED_DEMO_LOGINS: "true"
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -35,7 +37,7 @@ jobs:
           test -s "$js_body"
 
       - name: Run acceptance checker
-        run: python3 run.py .dogfood.toml > acceptance-report.txt
+        run: python3 hackathon-deliverables/run.py hackathon-deliverables/.dogfood.toml --fixtures fixtures.json > acceptance-report.txt
 
       - name: Display acceptance report
         run: cat acceptance-report.txt
@@ -107,6 +109,8 @@ jobs:
   offline-check:
     runs-on: ubuntu-latest
     needs: clean-room
+    env:
+      RUBRIC_SEED_DEMO_LOGINS: "true"
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -177,7 +181,7 @@ jobs:
           test "$drop_count" -gt 0 || { echo 'CONTROL FAILED: no packet hit the egress DROP rule'; exit 1; }
           echo "Egress control passed: public TCP connection failed and DROP counter is $drop_count"
           timeout 60 sh -c 'until curl -fsS -o /dev/null http://localhost:8080/; do sleep 2; done'
-          python3 run.py .dogfood.toml > offline-report.txt
+          python3 hackathon-deliverables/run.py hackathon-deliverables/.dogfood.toml --fixtures fixtures.json > offline-report.txt
           cat offline-report.txt
           diff -u online-report/acceptance-report.txt offline-report.txt
           echo 'Offline report diff is empty'
@@ -192,5 +196,39 @@ jobs:
           docker compose logs --tail=80 || true
 
       - name: Stop offline stack
+        if: always()
+        run: docker compose down -v
+
+  demo-check:
+    runs-on: ubuntu-latest
+    env:
+      RUBRIC_DEMO_MODE: "true"
+      RUBRIC_SEED_DEMO_LOGINS: "false"
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Boot demo stack from an empty database
+        run: |
+          set -eu
+          docker compose down -v
+          docker compose up -d --build
+
+      - name: Wait for landing page and verify demo CTA
+        run: |
+          set -eu
+          timeout 60 sh -c 'until curl -fsS -o /dev/null http://localhost:8080/; do sleep 2; done'
+          body="$(curl -fsS http://localhost:8080/)"
+          printf '%s' "$body" | grep -q 'Try as organizer'
+          printf '%s' "$body" | grep -q 'Demo: data resets daily. The first load after a quiet period can be slow.'
+          echo 'Demo stack booted from empty DB and landing page shows "Try as organizer"'
+
+      - name: Dump demo-check diagnostics on failure
+        if: failure()
+        run: |
+          docker compose ps -a || true
+          docker compose logs --tail=80 || true
+
+      - name: Stop demo stack
         if: always()
         run: docker compose down -v

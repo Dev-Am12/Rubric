@@ -1,85 +1,87 @@
 {% extends "base.html" %}
 
-{% block title %}Project Gallery — Rubric{% endblock %}
+{% block title %}Projects — Rubric{% endblock %}
 
 {% block content %}
 <div class="page-header">
-  <h1 class="page-title">Project Gallery</h1>
-  <p class="page-subtitle">Submitted hackathon projects ready for community review and judging.</p>
+  <div class="page-header-text">
+    <h1 class="page-title">Projects</h1>
+    <p class="page-subtitle">Submitted projects for the current event.</p>
+  </div>
 </div>
 
-<!-- Search and Filter Bar -->
-<form method="get" action="/projects" class="filter-bar"
-      hx-get="/projects"
+<form method="get" action="{% url 'gallery' %}" class="filter-row"
+      hx-get="{% url 'gallery' %}"
       hx-target="#projects-container"
       hx-select="#projects-container"
       hx-trigger="submit, change from:#track-select"
       hx-push-url="true">
-  <input type="text"
-         name="q"
-         id="search-input"
-         class="search-input"
-         placeholder="Search projects by title..."
-         value="{{ q|default:'' }}">
+  <div class="field field-grow">
+    <label for="search-input" class="field-label">Search</label>
+    <input type="text"
+           name="q"
+           id="search-input"
+           class="input"
+           placeholder="Search by project title"
+           value="{{ q|default:'' }}">
+  </div>
 
-  <select name="track" id="track-select" class="select-input">
-    <option value="">All Tracks</option>
-    {% for track in tracks %}
-      <option value="{{ track.external_id|default:track.name }}" {% if selected_track == track.external_id or selected_track == track.name %}selected{% endif %}>
-        {{ track.name }}
-      </option>
-    {% endfor %}
-  </select>
+  <div class="field">
+    <label for="track-select" class="field-label">Track</label>
+    <select name="track" id="track-select" class="select">
+      <option value="">All tracks</option>
+      {% for track in tracks %}
+        <option value="{{ track.external_id|default:track.name }}" {% if selected_track == track.external_id or selected_track == track.name %}selected{% endif %}>
+          {{ track.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
 
-  <button type="submit" class="btn btn-secondary" id="search-submit">Filter</button>
-  {% if q or selected_track %}
-    <a href="/projects" class="btn btn-secondary" id="search-clear">Clear</a>
-  {% endif %}
+  <div class="filter-actions">
+    <button type="submit" class="btn btn-secondary" id="search-submit">Filter</button>
+    {% if q or selected_track %}
+      <a href="{% url 'gallery' %}" class="btn btn-quiet" id="search-clear">Clear</a>
+    {% endif %}
+  </div>
 </form>
 
 <div id="projects-container">
-  <p class="projects-count" id="projects-count">
+  <p class="list-count" id="projects-count">
     Showing {{ projects|length }} submitted project{{ projects|length|pluralize }}.
   </p>
 
   {% if projects %}
-    <div class="project-grid" id="project-grid">
+    <ul class="project-list" id="project-grid">
       {% for project in projects %}
-        <article class="project-card" id="project-card-{{ project.id }}">
-          <div class="card-top">
-            <h2 class="card-title">
-              <a href="/projects/{{ project.id }}" id="project-title-{{ project.id }}">{{ project.title }}</a>
-            </h2>
-            <span class="badge badge-track">{{ project.track.name }}</span>
-          </div>
-
-          <div class="card-team" id="project-team-{{ project.id }}">
-            Team: <strong>{{ project.team.name }}</strong>
-          </div>
-
-          <p class="card-summary" id="project-summary-{{ project.id }}">
-            {{ project.summary }}
-          </p>
-
-          {% if project.tech_tags %}
-            <div class="card-tags">
-              {% for tag in project.tech_tags %}
-                <span class="tag-pill">{{ tag }}</span>
-              {% endfor %}
+        <li class="project-row" id="project-card-{{ project.id }}">
+          <div class="project-row-main">
+            <div class="project-row-head">
+              <a href="{% url 'project_detail' id=project.id %}" id="project-title-{{ project.id }}" class="project-row-title">{{ project.title }}</a>
+              <span class="badge badge-neutral">{{ project.track.name }}</span>
             </div>
-          {% endif %}
-
-          <div class="card-footer">
-            <span>Submitted {{ project.submitted_at|date:"M d, Y"|default:"Recently" }}</span>
-            <a href="/projects/{{ project.id }}" class="card-link">View details &rarr;</a>
+            {% if project.summary %}
+              <p class="project-row-summary" id="project-summary-{{ project.id }}">{{ project.summary }}</p>
+            {% endif %}
+            {% if project.tech_tags %}
+              <div class="tag-list">
+                {% for tag in project.tech_tags %}
+                  <span class="tag">{{ tag }}</span>
+                {% endfor %}
+              </div>
+            {% endif %}
           </div>
-        </article>
+          <div class="project-row-meta">
+            <span id="project-team-{{ project.id }}">{{ project.team.name }}</span>
+            <span class="tabular muted">{{ project.submitted_at|date:"M j, Y"|default:"Recently" }}</span>
+          </div>
+        </li>
       {% endfor %}
-    </div>
+    </ul>
   {% else %}
     <div class="empty-state" id="empty-state">
-      <h3>No projects found</h3>
-      <p>No submitted projects match the current search and filter criteria.</p>
+      <h2>No projects found</h2>
+      <p>No submitted projects match the current search and filter criteria. Try clearing your filters.</p>
     </div>
   {% endif %}
 </div>

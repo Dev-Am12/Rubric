@@ -1,3 +1,4 @@
+from unittest.mock import patch
 from io import StringIO
 from django.core.management import call_command
 from django.test import TestCase
@@ -12,7 +13,8 @@ from accounts.models import EventMembership, EventRole, User
 class G3JudgingImportAndIsolationTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command('seed_fixtures', stdout=StringIO())
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures', stdout=StringIO())
 
     def _headers(self, persona):
         tokens = {
@@ -38,7 +40,8 @@ class G3JudgingImportAndIsolationTests(TestCase):
             self.assertEqual(set(ballot.scores.values_list('value', flat=True)), {value})
 
     def test_import_is_idempotent(self):
-        call_command('seed_fixtures', stdout=StringIO())
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures', stdout=StringIO())
         self.assertEqual(Rubric.objects.count(), 1)
         self.assertEqual(JudgeAssignment.objects.count(), 126)
         self.assertEqual(Ballot.objects.count(), 126)

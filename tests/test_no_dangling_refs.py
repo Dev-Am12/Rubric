@@ -30,6 +30,7 @@ IGNORE_DIRS = {
     '.venv',
     '__pycache__',
     'planning',  # deleted at submission
+    'hackathon-deliverables',  # frozen hackathon snapshot
     '.system_generated',
     'scratch',
     'brain',

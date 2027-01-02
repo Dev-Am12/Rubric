@@ -26,6 +26,7 @@ Covers:
    - /teams/join/<code> allows authenticated users to join team with audit log.
    - Joining when already a member is idempotent (redirects cleanly) and rejects duplicate DB membership.
 """
+from unittest.mock import patch
 
 from datetime import timedelta
 from django.core.management import call_command
@@ -51,7 +52,8 @@ class JudgeInviteServiceAndModelTests(TestCase):
     """
 
     def setUp(self):
-        call_command('seed_fixtures')
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures')
         self.event = Event.objects.get(external_id='evt_01')
         self.org_user = User.objects.get(email='organizer@rubric.local')
         self.org_actor = Actor(self.org_user, self.event)
@@ -122,7 +124,8 @@ class JudgeInviteAcceptanceTests(TestCase):
     """
 
     def setUp(self):
-        call_command('seed_fixtures')
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures')
         self.event = Event.objects.get(external_id='evt_01')
         self.org_user = User.objects.get(email='organizer@rubric.local')
         self.org_actor = Actor(self.org_user, self.event)
@@ -229,7 +232,8 @@ class OrganizerJudgesPageAccessControlTests(TestCase):
     """
 
     def setUp(self):
-        call_command('seed_fixtures')
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures')
         self.client = Client()
 
     def test_organizer_judges_access_matrix(self):
@@ -272,7 +276,8 @@ class FullJudgeInvitationFlowIntegrationTests(TestCase):
     """
 
     def setUp(self):
-        call_command('seed_fixtures')
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures')
         self.event = Event.objects.get(external_id='evt_01')
         self.tracks = list(self.event.tracks.all()[:2])
         self.org_token = SEED_TOKENS['organizer']
@@ -359,7 +364,8 @@ class TeamInviteAndJoinFlowTests(TestCase):
     """
 
     def setUp(self):
-        call_command('seed_fixtures')
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures')
         self.event = Event.objects.get(external_id='evt_01')
 
         self.creator = User.objects.create_user(email='creator@team.test', display_name='Team Creator')

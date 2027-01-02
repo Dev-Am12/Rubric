@@ -1,0 +1,1409 @@
+{
+  "event": {
+    "external_id": "demo_evt_01",
+    "name": "Rubric Demo Hackathon",
+    "slug": "rubric-demo",
+    "submissions_open_offset_days": -14,
+    "submissions_close_offset_days": -2,
+    "voting_opens_offset_days": -1,
+    "voting_closes_offset_days": 5,
+    "voting_access": "OPEN",
+    "votes_per_voter": 3
+  },
+  "organizer": {
+    "email": "organizer-demo@example.com",
+    "display_name": "Maya Chen"
+  },
+  "tracks": [
+    {
+      "id": "demo_trk_climate",
+      "name": "Climate & Energy"
+    },
+    {
+      "id": "demo_trk_health",
+      "name": "Health & Care"
+    },
+    {
+      "id": "demo_trk_civic",
+      "name": "Civic Tools"
+    },
+    {
+      "id": "demo_trk_dev",
+      "name": "Developer Tools"
+    },
+    {
+      "id": "demo_trk_learn",
+      "name": "Everyday Learning"
+    }
+  ],
+  "prizes": [
+    {
+      "rank_label": "1st place overall",
+      "description": "Awarded to the highest-ranked project after score adjustment."
+    },
+    {
+      "rank_label": "2nd place overall",
+      "description": "Awarded to the runner-up across all tracks."
+    },
+    {
+      "rank_label": "Most thoughtful craft",
+      "description": "Awarded for careful engineering, clarity, and polish."
+    }
+  ],
+  "judges": [
+    {
+      "id": "demo_jdg_01",
+      "name": "Nadia Okafor",
+      "email": "judge-demo@example.com",
+      "tracks": [
+        "demo_trk_climate",
+        "demo_trk_health",
+        "demo_trk_civic",
+        "demo_trk_dev",
+        "demo_trk_learn"
+      ]
+    },
+    {
+      "id": "demo_jdg_02",
+      "name": "Martin Halvorsen",
+      "email": "martin.halvorsen@example.com",
+      "tracks": [
+        "demo_trk_climate",
+        "demo_trk_dev",
+        "demo_trk_civic"
+      ]
+    },
+    {
+      "id": "demo_jdg_03",
+      "name": "Priya Subramanian",
+      "email": "priya.subramanian@example.com",
+      "tracks": [
+        "demo_trk_health",
+        "demo_trk_learn",
+        "demo_trk_climate"
+      ]
+    },
+    {
+      "id": "demo_jdg_04",
+      "name": "Tomasz Zielinski",
+      "email": "tomasz.zielinski@example.com",
+      "tracks": [
+        "demo_trk_dev",
+        "demo_trk_climate",
+        "demo_trk_learn"
+      ]
+    },
+    {
+      "id": "demo_jdg_05",
+      "name": "Claire Beaumont",
+      "email": "claire.beaumont@example.com",
+      "tracks": [
+        "demo_trk_civic",
+        "demo_trk_health",
+        "demo_trk_learn"
+      ]
+    },
+    {
+      "id": "demo_jdg_06",
+      "name": "Kenji Watanabe",
+      "email": "kenji.watanabe@example.com",
+      "tracks": [
+        "demo_trk_climate",
+        "demo_trk_health",
+        "demo_trk_civic",
+        "demo_trk_dev",
+        "demo_trk_learn"
+      ]
+    },
+    {
+      "id": "demo_jdg_07",
+      "name": "Hannah Lindstrom",
+      "email": "hannah.lindstrom@example.com",
+      "tracks": [
+        "demo_trk_health",
+        "demo_trk_civic",
+        "demo_trk_dev"
+      ]
+    },
+    {
+      "id": "demo_jdg_08",
+      "name": "Diego Herrera",
+      "email": "diego.herrera@example.com",
+      "tracks": [
+        "demo_trk_climate",
+        "demo_trk_dev",
+        "demo_trk_learn"
+      ]
+    },
+    {
+      "id": "demo_jdg_09",
+      "name": "Fatima Al-Mansoor",
+      "email": "fatima.almansoor@example.com",
+      "tracks": [
+        "demo_trk_civic",
+        "demo_trk_health",
+        "demo_trk_climate"
+      ]
+    },
+    {
+      "id": "demo_jdg_10",
+      "name": "Owen Gallagher",
+      "email": "owen.gallagher@example.com",
+      "tracks": [
+        "demo_trk_dev",
+        "demo_trk_learn",
+        "demo_trk_civic"
+      ]
+    }
+  ],
+  "teams": [
+    {
+      "id": "demo_tm_01",
+      "name": "Harborline Collective",
+      "members": [
+        "participant-demo@example.com",
+        "leo.park@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_02",
+      "name": "Northwind Labs",
+      "members": [
+        "rachel.kim@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_03",
+      "name": "Brick & Signal",
+      "members": [
+        "devon.brooks@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_04",
+      "name": "Quiet Compile",
+      "members": [
+        "anika.desai@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_05",
+      "name": "Papertrail Studio",
+      "members": [
+        "ben.alvarez@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_06",
+      "name": "Kilowatt Craft",
+      "members": [
+        "sofia.rossi@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_07",
+      "name": "Meadow Ward",
+      "members": [
+        "tessa.nguyen@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_08",
+      "name": "Townhall Desk",
+      "members": [
+        "omar.farooq@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_09",
+      "name": "Patchwork Ops",
+      "members": [
+        "elena.petrova@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_10",
+      "name": "Chalkboard Nine",
+      "members": [
+        "marcus.reed@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_11",
+      "name": "Silt & Solar",
+      "members": [
+        "nina.morales@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_12",
+      "name": "Riverbend Field",
+      "members": [
+        "graham.ellis@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_13",
+      "name": "Kindred Clinic",
+      "members": [
+        "amina.diallo@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_14",
+      "name": "ByteFence",
+      "members": [
+        "victor.tan@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_15",
+      "name": "OpenShelf",
+      "members": [
+        "lucy.brennan@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_16",
+      "name": "Windward Grid",
+      "members": [
+        "kieran.shaw@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_17",
+      "name": "PulseCheck Co-op",
+      "members": [
+        "mei.zhang@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_18",
+      "name": "CivicLoop",
+      "members": [
+        "patrick.okafor@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_19",
+      "name": "Signal Forge",
+      "members": [
+        "julian.weiss@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_20",
+      "name": "Lantern Notes",
+      "members": [
+        "clara.hansen@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_21",
+      "name": "GreenFreight",
+      "members": [
+        "arjun.nair@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_22",
+      "name": "QuietHours",
+      "members": [
+        "helena.costa@example.com"
+      ]
+    },
+    {
+      "id": "demo_tm_23",
+      "name": "TraceLight",
+      "members": [
+        "simon.barker@example.com"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "demo_prj_01",
+      "team": "demo_tm_01",
+      "track": "demo_trk_climate",
+      "title": "GridPulse Microgrid Planner",
+      "summary": "Forecasts hourly solar generation and battery dispatch for neighborhood microgrids using weather feeds.",
+      "description": "GridPulse helps small community energy cooperatives schedule battery charging before peak-tariff windows. Operators upload a CSV of meter readings, pick a forecast horizon, and inspect an hour-by-hour dispatch table with fallback warnings when cloud cover spikes.\n\nThe backend uses a lightweight rolling linear model with zero external paid APIs so community centers can run it on modest hardware. Our demo includes three realistic coastal feeder profiles.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-01-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-01",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-01-video",
+      "tech_tags": [
+        "Python",
+        "SQLite",
+        "Forecasting"
+      ],
+      "submitted_offset_hours": -36
+    },
+    {
+      "id": "demo_prj_02",
+      "team": "demo_tm_02",
+      "track": "demo_trk_health",
+      "title": "CareShift Handoff Notes",
+      "summary": "Structured end-of-shift summaries for home health aides to flag medication and mobility changes.",
+      "description": "Home care teams often rely on scattered text threads between shifts. CareShift replaces freeform messages with a calm three-minute checklist that captures missed doses, appetite changes, and urgent follow-ups.\n\nOutgoing aides can print or export a concise plain-text brief for the incoming nurse while keeping patient identifiers anonymized in demo views.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-02-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-02",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-02-video",
+      "tech_tags": [
+        "Django",
+        "HTMX",
+        "Accessibility"
+      ],
+      "submitted_offset_hours": -34
+    },
+    {
+      "id": "demo_prj_03",
+      "team": "demo_tm_03",
+      "track": "demo_trk_civic",
+      "title": "CurbWatch Permit Tracker",
+      "summary": "Plain-language map and change digest for neighborhood sidewalk closures and construction permits.",
+      "description": "Residents usually discover sidewalk detours only when they reach the barricade. CurbWatch ingests open municipal permit JSON feeds, groups overlapping work zones, and publishes a simple weekly summary by transit corridor.\n\nAccessibility routes are highlighted first so wheelchair users and stroller parents can spot blocked curb ramps early.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-03-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-03",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-03-video",
+      "tech_tags": [
+        "TypeScript",
+        "GeoJSON",
+        "Open Data"
+      ],
+      "submitted_offset_hours": -32
+    },
+    {
+      "id": "demo_prj_04",
+      "team": "demo_tm_04",
+      "track": "demo_trk_dev",
+      "title": "FlakeLens Test Triage",
+      "summary": "Detects flaky CI test cases from JUnit XML reports and ranks them by wasted build minutes.",
+      "description": "Engineering teams burn hours re-running green-on-retry jobs. FlakeLens parses standard JUnit XML artifacts across runs, separates consistent failures from intermittent flips, and highlights the five tests costing the most wall-clock time.\n\nIt runs as a single CLI command with no SaaS account required and outputs Markdown tables ready for pull request comments.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-04-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-04",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-04-video",
+      "tech_tags": [
+        "Python",
+        "CLI",
+        "CI/CD"
+      ],
+      "submitted_offset_hours": -31
+    },
+    {
+      "id": "demo_prj_05",
+      "team": "demo_tm_05",
+      "track": "demo_trk_learn",
+      "title": "Marginalia Reading Clubs",
+      "summary": "Lightweight shared annotations for small technical book clubs without infinite comment feeds.",
+      "description": "Book clubs often stall after chapter two because discussion threads scatter across chat apps. Marginalia organizes notes by chapter and page range, lets members propose two questions per meeting, and archives each week as a printable digest.\n\nDesigned with high-contrast reading typography and full keyboard navigation.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-05-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-05",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-05-video",
+      "tech_tags": [
+        "HTML",
+        "CSS",
+        "Postgres"
+      ],
+      "submitted_offset_hours": -30
+    },
+    {
+      "id": "demo_prj_06",
+      "team": "demo_tm_06",
+      "track": "demo_trk_climate",
+      "title": "HeatPump Sizing Sheet",
+      "summary": "Transparent worksheet estimating residential heat-pump load from insulation, window area, and degree days.",
+      "description": "Homeowners comparing contractor quotes struggle to tell whether a proposed unit is wildly oversized. HeatPump Sizing Sheet walks through room dimensions, attic insulation, and local climate design temperatures, showing every intermediate BTU calculation.\n\nUsers can save side-by-side scenarios before talking to an installer.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-06-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-06",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-06-video",
+      "tech_tags": [
+        "JavaScript",
+        "Physics",
+        "PWA"
+      ],
+      "submitted_offset_hours": -29
+    },
+    {
+      "id": "demo_prj_07",
+      "team": "demo_tm_07",
+      "track": "demo_trk_health",
+      "title": "DoseTimer Pill Log",
+      "summary": "Offline-first medication reminder log with caregiver confirmation timestamps.",
+      "description": "Many reminder apps lose trust when notifications vanish on poor cellular connections. DoseTimer stores schedules locally, logs actual intake times alongside planned windows, and flags double-dose risks before a caregiver gives a second tablet.\n\nIncludes a large-type evening summary mode for older adults.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-07-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-07",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-07-video",
+      "tech_tags": [
+        "PWA",
+        "IndexedDB",
+        "Health"
+      ],
+      "submitted_offset_hours": -28
+    },
+    {
+      "id": "demo_prj_08",
+      "team": "demo_tm_08",
+      "track": "demo_trk_civic",
+      "title": "BudgetBrief Line Explorer",
+      "summary": "Side-by-side comparison of proposed and prior-year city budgets in everyday language.",
+      "description": "Municipal budget PDFs routinely exceed four hundred pages. BudgetBrief transforms CSV line items into clean year-over-year comparisons, calling out the largest dollar increases and percentage shifts per department.\n\nEvery figure links directly back to its source row number so journalists and residents can verify claims quickly.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-08-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-08",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-08-video",
+      "tech_tags": [
+        "Python",
+        "CSV",
+        "Civic"
+      ],
+      "submitted_offset_hours": -27
+    },
+    {
+      "id": "demo_prj_09",
+      "team": "demo_tm_09",
+      "track": "demo_trk_dev",
+      "title": "SchemaDrift Guard",
+      "summary": "Compares live staging SQLite or PostgreSQL schemas against checked-in migration snapshots.",
+      "description": "Hotfixes applied directly to staging databases silently break deployments weeks later. SchemaDrift Guard introspects tables, indexes, and constraints, reporting exact diffs in plain text with non-zero exit codes for automated checks.\n\nZero agents or background daemons needed.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-09-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-09",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-09-video",
+      "tech_tags": [
+        "Python",
+        "PostgreSQL",
+        "DevTools"
+      ],
+      "submitted_offset_hours": -26
+    },
+    {
+      "id": "demo_prj_10",
+      "team": "demo_tm_10",
+      "track": "demo_trk_learn",
+      "title": "ChordLoop Practice Log",
+      "summary": "Spaced-repetition practice scheduler for musicians drilling tricky chord transitions.",
+      "description": "Instead of noodling through easy songs, ChordLoop tracks tempo ceilings for individual bar transitions and rotates the three slowest changes into each fifteen-minute session.\n\nWorks completely offline on phones and tablets resting on a music stand.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-10-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-10",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-10-video",
+      "tech_tags": [
+        "Web Audio",
+        "TypeScript",
+        "Music"
+      ],
+      "submitted_offset_hours": -25
+    },
+    {
+      "id": "demo_prj_11",
+      "team": "demo_tm_11",
+      "track": "demo_trk_climate",
+      "title": "CompostBatch Thermometer",
+      "summary": "Tracks municipal compost pile temperatures to verify pathogen-reduction windows automatically.",
+      "description": "Neighborhood composting sites must keep piles above target temperatures for consecutive days. CompostBatch turns quick daily probe entries into clear compliance timelines and alerts volunteers when a bay needs turning.\n\nExportable logs satisfy local agricultural extension reporting.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-11-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-11",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-11-video",
+      "tech_tags": [
+        "Django",
+        "Charts",
+        "Sustainability"
+      ],
+      "submitted_offset_hours": -24
+    },
+    {
+      "id": "demo_prj_12",
+      "team": "demo_tm_12",
+      "track": "demo_trk_civic",
+      "title": "Trailhead Water Filter Map",
+      "summary": "Crowdsourced seasonal water-source reliability notes for regional hiking trails.",
+      "description": "Initial draft submission before we finished uploading trail elevation notes and spring reliability filters for the summer corridor.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-12-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-12",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-12-video",
+      "tech_tags": [
+        "Leaflet",
+        "Python",
+        "Outdoors"
+      ],
+      "submitted_offset_hours": -22
+    },
+    {
+      "id": "demo_prj_13",
+      "team": "demo_tm_13",
+      "track": "demo_trk_health",
+      "title": "IntakePlain Translator",
+      "summary": "Rewrites clinic intake instructions into short, fifth-grade reading-level checklists.",
+      "description": "Patients miss critical prep steps for lab work when instructions arrive in dense legalistic paragraphs. IntakePlain splits long notices into ordered checklists with bold timing cues and prints cleanly on one page.\n\nDesigned with speech-language pathologists to avoid jargon.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-13-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-13",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-13-video",
+      "tech_tags": [
+        "NLP",
+        "HTML",
+        "Healthcare"
+      ],
+      "submitted_offset_hours": -21
+    },
+    {
+      "id": "demo_prj_14",
+      "team": "demo_tm_14",
+      "track": "demo_trk_dev",
+      "title": "EnvAudit Diff",
+      "summary": "Flags missing, unused, or mismatched environment variables between code and .env.example.",
+      "description": "Missing env keys are one of the most common causes of failed first-time deploys. EnvAudit scans Python and JS source files for environment lookups, compares them against `.env.example`, and never prints actual secret values.\n\nIdeal for onboarding checklists and pre-release reviews.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-14-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-14",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-14-video",
+      "tech_tags": [
+        "Python",
+        "AST",
+        "Security"
+      ],
+      "submitted_offset_hours": -20
+    },
+    {
+      "id": "demo_prj_15",
+      "team": "demo_tm_15",
+      "track": "demo_trk_learn",
+      "title": "RecipeScale Pantry",
+      "summary": "Rescales baking recipes accurately by weight and flags ingredient substitutions on hand.",
+      "description": "Doubling sourdough or pastry recipes by cup measurements ruins hydration ratios. RecipeScale converts every line to grams, preserves baker's percentages, and remembers which pantry items are running low.\n\nBuilt to stay legible with flour on your hands.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-15-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-15",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-15-video",
+      "tech_tags": [
+        "JavaScript",
+        "CSS",
+        "Everyday"
+      ],
+      "submitted_offset_hours": -19
+    },
+    {
+      "id": "demo_prj_16",
+      "team": "demo_tm_16",
+      "track": "demo_trk_climate",
+      "title": "CoolRoof Albedo Estimator",
+      "summary": "Estimates summer cooling-bill savings when upgrading flat commercial roofs to reflective coatings.",
+      "description": "Facility managers often lack quick payback estimates before requesting roofing quotes. CoolRoof combines square footage, roof age, electricity rates, and local cooling degree days into a conservative payback range.\n\nOutputs a single-page brief suitable for board packets.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-16-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-16",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-16-video",
+      "tech_tags": [
+        "Python",
+        "Energy",
+        "Calculator"
+      ],
+      "submitted_offset_hours": -18
+    },
+    {
+      "id": "demo_prj_17",
+      "team": "demo_tm_17",
+      "track": "demo_trk_health",
+      "title": "SleepLog Pattern Finder",
+      "summary": "Privacy-local sleep diary highlighting caffeine, screen, and exercise correlations over 30 days.",
+      "description": "Many sleep trackers lock personal history behind subscriptions. SleepLog imports simple CSV notes and shows plain-English summaries of which evening habits coincide with restless nights.\n\nAll analysis runs in the browser with zero third-party telemetry.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-17-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-17",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-17-video",
+      "tech_tags": [
+        "JavaScript",
+        "Privacy",
+        "CSV"
+      ],
+      "submitted_offset_hours": -17
+    },
+    {
+      "id": "demo_prj_18",
+      "team": "demo_tm_18",
+      "track": "demo_trk_civic",
+      "title": "LibraryHold Notifier",
+      "summary": "Unified waitlist estimator across neighboring public library branches sharing a catalog.",
+      "description": "Readers placed on long ebook holds rarely know which sister branch has shorter queues. LibraryHold polls public catalog counts responsibly and estimates realistic arrival weeks.\n\nHelps small towns spread demand across partner libraries.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-18-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-18",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-18-video",
+      "tech_tags": [
+        "Python",
+        "RSS",
+        "Libraries"
+      ],
+      "submitted_offset_hours": -16
+    },
+    {
+      "id": "demo_prj_19",
+      "team": "demo_tm_19",
+      "track": "demo_trk_dev",
+      "title": "QueryPlan Sketch",
+      "summary": "Turns raw PostgreSQL EXPLAIN JSON output into a clean indented cost-hotspot outline.",
+      "description": "Reading deeply nested `EXPLAIN ANALYZE` text in a terminal takes practice. QueryPlan Sketch highlights sequential scans, row-estimate misses, and buffer spills in order of actual execution time.\n\nZero database credentials required\u2014just paste the plan JSON.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-19-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-19",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-19-video",
+      "tech_tags": [
+        "PostgreSQL",
+        "Parser",
+        "Tooling"
+      ],
+      "submitted_offset_hours": -15
+    },
+    {
+      "id": "demo_prj_20",
+      "team": "demo_tm_20",
+      "track": "demo_trk_learn",
+      "title": "FlashDeck Markdown Sync",
+      "summary": "Converts fenced question/answer headings in plain Markdown folders into spaced-repetition decks.",
+      "description": "Students already keep class notes in Git repositories of Markdown files. FlashDeck builds review queues straight from those folders so card edits stay version-controlled without duplicate exports.\n\nSupports keyboard-only review sessions.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-20-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-20",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-20-video",
+      "tech_tags": [
+        "Python",
+        "Markdown",
+        "Education"
+      ],
+      "submitted_offset_hours": -14
+    },
+    {
+      "id": "demo_prj_21",
+      "team": "demo_tm_21",
+      "track": "demo_trk_climate",
+      "title": "BikeCargo Route Planner",
+      "summary": "Avoids steep grades and narrow unprotected arterials for neighborhood electric cargo bike deliveries.",
+      "description": "Standard car routing sends loaded cargo bikes onto steep hills and high-speed bridges. BikeCargo weights street slope, bike-lane width, and curb cut availability to suggest calmer delivery loops.\n\nTested with two volunteer food-pantry courier teams.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-21-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-21",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-21-video",
+      "tech_tags": [
+        "Routing",
+        "GeoJSON",
+        "Transit"
+      ],
+      "submitted_offset_hours": -13
+    },
+    {
+      "id": "demo_prj_22",
+      "team": "demo_tm_22",
+      "track": "demo_trk_health",
+      "title": "ClinicQueue SMS Board",
+      "summary": "Low-bandwidth waiting-room display showing anonymized ticket numbers and realistic delays.",
+      "description": "Crowded walk-in clinics frustrate patients who have no idea how long they will wait. ClinicQueue pairs a simple receptionist button pad with a calm high-contrast board that works on cheap TV browsers over shaky Wi-Fi.\n\nNo patient names ever appear on the screen.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-22-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-22",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-22-video",
+      "tech_tags": [
+        "Django",
+        "HTMX",
+        "Clinics"
+      ],
+      "submitted_offset_hours": -12
+    },
+    {
+      "id": "demo_prj_23",
+      "team": "demo_tm_23",
+      "track": "demo_trk_dev",
+      "title": "Changelog Writer Local",
+      "summary": "Groups conventional commit messages into readable release notes with breaking-change highlights.",
+      "description": "Maintainers spend Friday afternoons trimming raw git logs into understandable release posts. TraceLight reads commit ranges locally, buckets user-facing items ahead of chores, and exports clean Markdown drafts.\n\nKeeps release history clear without cloud LLM keys.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-23-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-23",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-23-video",
+      "tech_tags": [
+        "Python",
+        "Git",
+        "Release"
+      ],
+      "submitted_offset_hours": -11
+    },
+    {
+      "id": "demo_prj_24",
+      "team": "demo_tm_12",
+      "track": "demo_trk_civic",
+      "title": "Trailhead Water Filter Map",
+      "summary": "Crowdsourced seasonal water-source reliability notes for regional hiking trails with elevation profiles.",
+      "description": "Trailhead Water Filter Map tracks springs, seasonal creeks, and gravity-filter stations along regional backcountry loops. Hikers submit dated flow observations (flowing, trickle, dry) so weekend trips rely on fresh conditions rather than decade-old guidebooks.\n\nThis final submission adds printable offline route cards, spring elevation markers, and a low-signal mobile status view.",
+      "repo_url": "https://example.com/rubric-demo/demo-prj-24-repo",
+      "live_url": "https://example.com/rubric-demo/demo-prj-24",
+      "demo_video_url": "https://example.com/rubric-demo/demo-prj-24-video",
+      "tech_tags": [
+        "GeoJSON",
+        "Python",
+        "Outdoors"
+      ],
+      "submitted_offset_hours": -18
+    }
+  ],
+  "scores": [
+    {
+      "judge": "demo_jdg_02",
+      "project": "demo_prj_01",
+      "criteria": {
+        "functionality": 3,
+        "quality": 3,
+        "innovation": 3
+      },
+      "comment": "Clear problem framing and a realistic scope for a weekend build."
+    },
+    {
+      "judge": "demo_jdg_03",
+      "project": "demo_prj_01",
+      "criteria": {
+        "functionality": 3,
+        "quality": 4,
+        "innovation": 3
+      },
+      "comment": "Strong focus on offline reliability; the export flow is straightforward."
+    },
+    {
+      "judge": "demo_jdg_07",
+      "project": "demo_prj_01",
+      "criteria": {
+        "functionality": 5,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Good engineering trade-offs, though onboarding copy could be tighter."
+    },
+    {
+      "judge": "demo_jdg_04",
+      "project": "demo_prj_02",
+      "criteria": {
+        "functionality": 5,
+        "quality": 5,
+        "innovation": 5
+      },
+      "comment": "Impressive polish on the core workflow and readable layout."
+    },
+    {
+      "judge": "demo_jdg_05",
+      "project": "demo_prj_02",
+      "criteria": {
+        "functionality": 5,
+        "quality": 5,
+        "innovation": 5
+      },
+      "comment": "Promising idea; would love to see deeper validation on noisy inputs."
+    },
+    {
+      "judge": "demo_jdg_08",
+      "project": "demo_prj_02",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Simple, maintainable implementation that solves a real annoyance."
+    },
+    {
+      "judge": "demo_jdg_01",
+      "project": "demo_prj_03",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Clear problem framing and a realistic scope for a weekend build."
+    },
+    {
+      "judge": "demo_jdg_05",
+      "project": "demo_prj_03",
+      "criteria": {
+        "functionality": 5,
+        "quality": 5,
+        "innovation": 5
+      },
+      "comment": "Strong focus on offline reliability; the export flow is straightforward."
+    },
+    {
+      "judge": "demo_jdg_09",
+      "project": "demo_prj_03",
+      "criteria": {
+        "functionality": 4,
+        "quality": 3,
+        "innovation": 4
+      },
+      "comment": "Good engineering trade-offs, though onboarding copy could be tighter."
+    },
+    {
+      "judge": "demo_jdg_02",
+      "project": "demo_prj_04",
+      "criteria": {
+        "functionality": 3,
+        "quality": 3,
+        "innovation": 4
+      },
+      "comment": "Impressive polish on the core workflow and readable layout."
+    },
+    {
+      "judge": "demo_jdg_07",
+      "project": "demo_prj_04",
+      "criteria": {
+        "functionality": 4,
+        "quality": 5,
+        "innovation": 4
+      },
+      "comment": "Promising idea; would love to see deeper validation on noisy inputs."
+    },
+    {
+      "judge": "demo_jdg_08",
+      "project": "demo_prj_04",
+      "criteria": {
+        "functionality": 5,
+        "quality": 4,
+        "innovation": 5
+      },
+      "comment": "Simple, maintainable implementation that solves a real annoyance."
+    },
+    {
+      "judge": "demo_jdg_04",
+      "project": "demo_prj_05",
+      "criteria": {
+        "functionality": 4,
+        "quality": 5,
+        "innovation": 5
+      },
+      "comment": "Clear problem framing and a realistic scope for a weekend build."
+    },
+    {
+      "judge": "demo_jdg_05",
+      "project": "demo_prj_05",
+      "criteria": {
+        "functionality": 4,
+        "quality": 5,
+        "innovation": 4
+      },
+      "comment": "Strong focus on offline reliability; the export flow is straightforward."
+    },
+    {
+      "judge": "demo_jdg_10",
+      "project": "demo_prj_05",
+      "criteria": {
+        "functionality": 4,
+        "quality": 3,
+        "innovation": 4
+      },
+      "comment": "Good engineering trade-offs, though onboarding copy could be tighter."
+    },
+    {
+      "judge": "demo_jdg_01",
+      "project": "demo_prj_06",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Impressive polish on the core workflow and readable layout."
+    },
+    {
+      "judge": "demo_jdg_02",
+      "project": "demo_prj_06",
+      "criteria": {
+        "functionality": 3,
+        "quality": 3,
+        "innovation": 2
+      },
+      "comment": "Promising idea; would love to see deeper validation on noisy inputs."
+    },
+    {
+      "judge": "demo_jdg_09",
+      "project": "demo_prj_06",
+      "criteria": {
+        "functionality": 4,
+        "quality": 3,
+        "innovation": 4
+      },
+      "comment": "Simple, maintainable implementation that solves a real annoyance."
+    },
+    {
+      "judge": "demo_jdg_03",
+      "project": "demo_prj_07",
+      "criteria": {
+        "functionality": 2,
+        "quality": 3,
+        "innovation": 3
+      },
+      "comment": "Clear problem framing and a realistic scope for a weekend build."
+    },
+    {
+      "judge": "demo_jdg_05",
+      "project": "demo_prj_07",
+      "criteria": {
+        "functionality": 5,
+        "quality": 5,
+        "innovation": 4
+      },
+      "comment": "Strong focus on offline reliability; the export flow is straightforward."
+    },
+    {
+      "judge": "demo_jdg_07",
+      "project": "demo_prj_07",
+      "criteria": {
+        "functionality": 4,
+        "quality": 3,
+        "innovation": 4
+      },
+      "comment": "Good engineering trade-offs, though onboarding copy could be tighter."
+    },
+    {
+      "judge": "demo_jdg_02",
+      "project": "demo_prj_08",
+      "criteria": {
+        "functionality": 3,
+        "quality": 3,
+        "innovation": 3
+      },
+      "comment": "Impressive polish on the core workflow and readable layout."
+    },
+    {
+      "judge": "demo_jdg_06",
+      "project": "demo_prj_08",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Solid effort overall."
+    },
+    {
+      "judge": "demo_jdg_09",
+      "project": "demo_prj_08",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Simple, maintainable implementation that solves a real annoyance."
+    },
+    {
+      "judge": "demo_jdg_04",
+      "project": "demo_prj_09",
+      "criteria": {
+        "functionality": 5,
+        "quality": 5,
+        "innovation": 5
+      },
+      "comment": "Clear problem framing and a realistic scope for a weekend build."
+    },
+    {
+      "judge": "demo_jdg_07",
+      "project": "demo_prj_09",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Strong focus on offline reliability; the export flow is straightforward."
+    },
+    {
+      "judge": "demo_jdg_10",
+      "project": "demo_prj_09",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Good engineering trade-offs, though onboarding copy could be tighter."
+    },
+    {
+      "judge": "demo_jdg_03",
+      "project": "demo_prj_10",
+      "criteria": {
+        "functionality": 2,
+        "quality": 2,
+        "innovation": 2
+      },
+      "comment": "Impressive polish on the core workflow and readable layout."
+    },
+    {
+      "judge": "demo_jdg_04",
+      "project": "demo_prj_10",
+      "criteria": {
+        "functionality": 4,
+        "quality": 5,
+        "innovation": 4
+      },
+      "comment": "Promising idea; would love to see deeper validation on noisy inputs."
+    },
+    {
+      "judge": "demo_jdg_08",
+      "project": "demo_prj_10",
+      "criteria": {
+        "functionality": 4,
+        "quality": 3,
+        "innovation": 3
+      },
+      "comment": "Simple, maintainable implementation that solves a real annoyance."
+    },
+    {
+      "judge": "demo_jdg_01",
+      "project": "demo_prj_11",
+      "criteria": {
+        "functionality": 3,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Clear problem framing and a realistic scope for a weekend build."
+    },
+    {
+      "judge": "demo_jdg_03",
+      "project": "demo_prj_11",
+      "criteria": {
+        "functionality": 2,
+        "quality": 3,
+        "innovation": 2
+      },
+      "comment": "Strong focus on offline reliability; the export flow is straightforward."
+    },
+    {
+      "judge": "demo_jdg_09",
+      "project": "demo_prj_11",
+      "criteria": {
+        "functionality": 4,
+        "quality": 3,
+        "innovation": 3
+      },
+      "comment": "Good engineering trade-offs, though onboarding copy could be tighter."
+    },
+    {
+      "judge": "demo_jdg_01",
+      "project": "demo_prj_13",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 5
+      },
+      "comment": "Impressive polish on the core workflow and readable layout."
+    },
+    {
+      "judge": "demo_jdg_03",
+      "project": "demo_prj_13",
+      "criteria": {
+        "functionality": 3,
+        "quality": 4,
+        "innovation": 3
+      },
+      "comment": "Promising idea; would love to see deeper validation on noisy inputs."
+    },
+    {
+      "judge": "demo_jdg_07",
+      "project": "demo_prj_13",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Simple, maintainable implementation that solves a real annoyance."
+    },
+    {
+      "judge": "demo_jdg_04",
+      "project": "demo_prj_14",
+      "criteria": {
+        "functionality": 5,
+        "quality": 5,
+        "innovation": 5
+      },
+      "comment": "Clear problem framing and a realistic scope for a weekend build."
+    },
+    {
+      "judge": "demo_jdg_06",
+      "project": "demo_prj_14",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Solid effort overall."
+    },
+    {
+      "judge": "demo_jdg_10",
+      "project": "demo_prj_14",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Good engineering trade-offs, though onboarding copy could be tighter."
+    },
+    {
+      "judge": "demo_jdg_05",
+      "project": "demo_prj_15",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Impressive polish on the core workflow and readable layout."
+    },
+    {
+      "judge": "demo_jdg_08",
+      "project": "demo_prj_15",
+      "criteria": {
+        "functionality": 3,
+        "quality": 3,
+        "innovation": 3
+      },
+      "comment": "Promising idea; would love to see deeper validation on noisy inputs."
+    },
+    {
+      "judge": "demo_jdg_10",
+      "project": "demo_prj_15",
+      "criteria": {
+        "functionality": 3,
+        "quality": 3,
+        "innovation": 3
+      },
+      "comment": "Simple, maintainable implementation that solves a real annoyance."
+    },
+    {
+      "judge": "demo_jdg_02",
+      "project": "demo_prj_16",
+      "criteria": {
+        "functionality": 2,
+        "quality": 2,
+        "innovation": 2
+      },
+      "comment": "Clear problem framing and a realistic scope for a weekend build."
+    },
+    {
+      "judge": "demo_jdg_06",
+      "project": "demo_prj_16",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Solid effort overall."
+    },
+    {
+      "judge": "demo_jdg_08",
+      "project": "demo_prj_16",
+      "criteria": {
+        "functionality": 4,
+        "quality": 3,
+        "innovation": 3
+      },
+      "comment": "Good engineering trade-offs, though onboarding copy could be tighter."
+    },
+    {
+      "judge": "demo_jdg_03",
+      "project": "demo_prj_17",
+      "criteria": {
+        "functionality": 2,
+        "quality": 2,
+        "innovation": 2
+      },
+      "comment": "Impressive polish on the core workflow and readable layout."
+    },
+    {
+      "judge": "demo_jdg_05",
+      "project": "demo_prj_17",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Promising idea; would love to see deeper validation on noisy inputs."
+    },
+    {
+      "judge": "demo_jdg_09",
+      "project": "demo_prj_17",
+      "criteria": {
+        "functionality": 3,
+        "quality": 2,
+        "innovation": 3
+      },
+      "comment": "Simple, maintainable implementation that solves a real annoyance."
+    },
+    {
+      "judge": "demo_jdg_01",
+      "project": "demo_prj_18",
+      "criteria": {
+        "functionality": 3,
+        "quality": 3,
+        "innovation": 3
+      },
+      "comment": "Clear problem framing and a realistic scope for a weekend build."
+    },
+    {
+      "judge": "demo_jdg_07",
+      "project": "demo_prj_18",
+      "criteria": {
+        "functionality": 3,
+        "quality": 3,
+        "innovation": 3
+      },
+      "comment": "Strong focus on offline reliability; the export flow is straightforward."
+    },
+    {
+      "judge": "demo_jdg_10",
+      "project": "demo_prj_18",
+      "criteria": {
+        "functionality": 4,
+        "quality": 3,
+        "innovation": 3
+      },
+      "comment": "Good engineering trade-offs, though onboarding copy could be tighter."
+    },
+    {
+      "judge": "demo_jdg_06",
+      "project": "demo_prj_19",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Solid effort overall."
+    },
+    {
+      "judge": "demo_jdg_04",
+      "project": "demo_prj_20",
+      "criteria": {
+        "functionality": 5,
+        "quality": 5,
+        "innovation": 4
+      },
+      "comment": "Promising idea; would love to see deeper validation on noisy inputs."
+    },
+    {
+      "judge": "demo_jdg_08",
+      "project": "demo_prj_20",
+      "criteria": {
+        "functionality": 4,
+        "quality": 3,
+        "innovation": 4
+      },
+      "comment": "Simple, maintainable implementation that solves a real annoyance."
+    },
+    {
+      "judge": "demo_jdg_02",
+      "project": "demo_prj_21",
+      "criteria": {
+        "functionality": 3,
+        "quality": 3,
+        "innovation": 3
+      },
+      "comment": "Clear problem framing and a realistic scope for a weekend build."
+    },
+    {
+      "judge": "demo_jdg_03",
+      "project": "demo_prj_21",
+      "criteria": {
+        "functionality": 3,
+        "quality": 3,
+        "innovation": 3
+      },
+      "comment": "Strong focus on offline reliability; the export flow is straightforward."
+    },
+    {
+      "judge": "demo_jdg_08",
+      "project": "demo_prj_21",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Good engineering trade-offs, though onboarding copy could be tighter."
+    },
+    {
+      "judge": "demo_jdg_05",
+      "project": "demo_prj_22",
+      "criteria": {
+        "functionality": 5,
+        "quality": 5,
+        "innovation": 5
+      },
+      "comment": "Impressive polish on the core workflow and readable layout."
+    },
+    {
+      "judge": "demo_jdg_07",
+      "project": "demo_prj_22",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 3
+      },
+      "comment": "Promising idea; would love to see deeper validation on noisy inputs."
+    },
+    {
+      "judge": "demo_jdg_09",
+      "project": "demo_prj_22",
+      "criteria": {
+        "functionality": 4,
+        "quality": 3,
+        "innovation": 4
+      },
+      "comment": "Simple, maintainable implementation that solves a real annoyance."
+    },
+    {
+      "judge": "demo_jdg_01",
+      "project": "demo_prj_23",
+      "criteria": {
+        "functionality": 3,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Clear problem framing and a realistic scope for a weekend build."
+    },
+    {
+      "judge": "demo_jdg_06",
+      "project": "demo_prj_23",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Solid effort overall."
+    },
+    {
+      "judge": "demo_jdg_10",
+      "project": "demo_prj_23",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Good engineering trade-offs, though onboarding copy could be tighter."
+    },
+    {
+      "judge": "demo_jdg_05",
+      "project": "demo_prj_24",
+      "criteria": {
+        "functionality": 5,
+        "quality": 5,
+        "innovation": 5
+      },
+      "comment": "Impressive polish on the core workflow and readable layout."
+    },
+    {
+      "judge": "demo_jdg_09",
+      "project": "demo_prj_24",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 3
+      },
+      "comment": "Promising idea; would love to see deeper validation on noisy inputs."
+    },
+    {
+      "judge": "demo_jdg_10",
+      "project": "demo_prj_24",
+      "criteria": {
+        "functionality": 4,
+        "quality": 4,
+        "innovation": 4
+      },
+      "comment": "Simple, maintainable implementation that solves a real annoyance."
+    }
+  ],
+  "pending_assignments": [
+    {
+      "judge": "demo_jdg_01",
+      "project": "demo_prj_19"
+    },
+    {
+      "judge": "demo_jdg_01",
+      "project": "demo_prj_20"
+    },
+    {
+      "judge": "demo_jdg_01",
+      "project": "demo_prj_22"
+    }
+  ]
+}

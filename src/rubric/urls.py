@@ -8,6 +8,8 @@ from accounts.views import (
     register_view,
     login_view,
     logout_view,
+    demo_login_view,
+    password_reset_confirm_view,
 )
 from api.views import (
     judge_scores_view,
@@ -27,12 +29,20 @@ from judging.views_organizer import (
     organizer_dashboard_view,
     organizer_assignments_view,
     organizer_normalization_view,
+    organizer_normalization_publish_view,
+    organizer_normalization_unpublish_view,
+    public_standings_view,
     organizer_audit_log_page_view,
     organizer_rubric_view,
     organizer_judges_view,
+    organizer_password_reset_create_view,
     judge_invite_accept_view,
 )
-from events.views import landing_page_view
+from events.views import (
+    how_scoring_works_view,
+    landing_page_view,
+    set_theme_view,
+)
 from events.views_organizer import (
     organizer_events_view,
     organizer_event_dates_view,
@@ -72,6 +82,9 @@ urlpatterns = [
     # Public Landing Page
     # -----------------------------------------------------------------------
     path('', landing_page_view, name='landing_page'),
+    path('how-scoring-works', how_scoring_works_view, name='how_scoring_works'),
+    path('theme', set_theme_view, name='set_theme'),
+    path('demo/login/<slug:role>', demo_login_view, name='demo_login'),
 
     # -----------------------------------------------------------------------
     # Judging & Organizer UI routes
@@ -82,6 +95,9 @@ urlpatterns = [
     path('organizer', organizer_dashboard_view, name='organizer_dashboard'),
     path('organizer/assignments', organizer_assignments_view, name='organizer_assignments'),
     path('organizer/normalization', organizer_normalization_view, name='organizer_normalization'),
+    path('organizer/normalization/<int:run_id>/publish', organizer_normalization_publish_view, name='organizer_normalization_publish'),
+    path('organizer/normalization/<int:run_id>/unpublish', organizer_normalization_unpublish_view, name='organizer_normalization_unpublish'),
+    path('standings/<slug:event_slug>', public_standings_view, name='public_standings'),
     path('organizer/progress', organizer_progress_page_view, name='organizer_progress_page'),
     path('organizer/audit-log', organizer_audit_log_page_view, name='organizer_audit_log_page'),
     path('organizer/rubric', organizer_rubric_view, name='organizer_rubric'),
@@ -95,6 +111,7 @@ urlpatterns = [
     path('organizer/events/<int:event_id>/prizes/<int:prize_id>', organizer_event_prize_edit_view, name='organizer_event_prize_edit'),
     path('organizer/events/<int:event_id>/make-current', organizer_event_make_current_view, name='organizer_event_make_current'),
     path('organizer/judges', organizer_judges_view, name='organizer_judges'),
+    path('organizer/judges/password-reset', organizer_password_reset_create_view, name='organizer_password_reset_create'),
     path('invite/judge/<str:token>', judge_invite_accept_view, name='judge_invite_accept'),
 
     # -----------------------------------------------------------------------
@@ -112,6 +129,7 @@ urlpatterns = [
     path('accounts/login', login_view, name='accounts_login'),
     path('logout', logout_view, name='logout'),
     path('accounts/logout', logout_view, name='accounts_logout'),
+    path('accounts/reset/<str:token>', password_reset_confirm_view, name='password_reset_confirm'),
 
     # -----------------------------------------------------------------------
     # Submissions UI routes

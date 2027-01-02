@@ -1,3 +1,4 @@
+from unittest.mock import patch
 import io
 import math
 import re
@@ -18,7 +19,8 @@ from submissions.models import Project
 class DocsConsistencyTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command('seed_fixtures', stdout=io.StringIO())
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures', stdout=io.StringIO())
         cls.event = Event.objects.get(external_id='evt_01')
         cls.organizer = User.objects.get(email='organizer@rubric.local')
         cls.organizer_actor = Actor(cls.organizer, cls.event)
@@ -117,7 +119,8 @@ class BallotAnchorsAndValidationTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        call_command('seed_fixtures', stdout=io.StringIO())
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures', stdout=io.StringIO())
         cls.event = Event.objects.get(external_id='evt_01')
         cls.judge_user = User.objects.get(external_id='jdg_07')
 

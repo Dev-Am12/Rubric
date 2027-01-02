@@ -45,7 +45,7 @@ htmlcov/
 .tox/
 
 # ---- CI-generated, not the committed deliverable ----
-# acceptance-report.txt is REQUIRED and committed — do not add it here.
+# hackathon-deliverables/acceptance-report.txt is REQUIRED and committed — do not add it here.
 offline-report.txt
 
 # ---- Editor / OS ----

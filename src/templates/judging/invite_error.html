@@ -1,32 +1,26 @@
 {% extends "base.html" %}
 
-{% block title %}{{ error_title|default:"Invitation Error" }} — Rubric{% endblock %}
+{% block title %}{{ error_title|default:"Invitation problem" }} — Rubric{% endblock %}
 
 {% block content %}
-<div style="max-width: 600px; margin: 3rem auto; padding: 0 1rem; text-align: center;">
-  <div style="background: var(--card-bg, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 12px; padding: 2.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-    <div style="font-size: 3rem; margin-bottom: 1rem;">⚠️</div>
-    <h1 style="font-size: 1.5rem; font-weight: 700; color: #991b1b; margin-bottom: 0.75rem;">
-      {{ error_title|default:"Invitation Problem" }}
-    </h1>
-    <p style="color: var(--text-secondary, #64748b); font-size: 1rem; margin-bottom: 1.75rem; line-height: 1.5;">
-      {{ error_message|default:"The judge invitation is invalid or cannot be accepted." }}
-    </p>
-
-    <div style="display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap;">
-      <a href="/" class="btn" style="padding: 0.625rem 1.25rem; border: 1px solid var(--border-color, #cbd5e1); border-radius: 8px; text-decoration: none; color: var(--text-secondary, #475569); font-weight: 500;">
-        Home
-      </a>
-      {% if request.actor and not request.actor.is_anonymous %}
-        <a href="/logout" class="btn btn-secondary" style="padding: 0.625rem 1.25rem; border: 1px solid var(--border-color, #cbd5e1); border-radius: 8px; text-decoration: none; color: #b91c1c; font-weight: 500;">
-          Log Out
-        </a>
-      {% else %}
-        <a href="/login" class="btn btn-primary" style="padding: 0.625rem 1.5rem; background: var(--accent, #2563eb); color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">
-          Log In
-        </a>
-      {% endif %}
+<div class="content-narrow">
+  <div class="page-header">
+    <div class="page-header-text">
+      <h1 class="page-title">{{ error_title|default:"Invitation problem" }}</h1>
     </div>
+  </div>
+
+  <div class="notice notice-danger" role="alert">
+    {{ error_message|default:"The judge invitation is invalid or cannot be accepted." }}
+  </div>
+
+  <div class="action-bar">
+    <a href="/" class="btn btn-secondary">Home</a>
+    {% if request.actor and not request.actor.is_anonymous %}
+      <a href="{% url 'logout' %}" class="btn btn-danger">Log out</a>
+    {% else %}
+      <a href="{% url 'login' %}" class="btn btn-primary">Sign in</a>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

@@ -13,6 +13,7 @@ Coverage:
   6. /organizer/progress — minimal view returning raw progress numbers, organizer-only.
   7. Authz & unassigned judge — judge_unassigned gets 403 on an assignment not theirs.
 """
+from unittest.mock import patch
 
 from io import StringIO
 from django.core.management import call_command
@@ -32,7 +33,8 @@ from teams.models import Team
 class G3Step2JudgeUITests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command('seed_fixtures', stdout=StringIO())
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures', stdout=StringIO())
 
         cls.event = Event.objects.get(external_id='evt_01')
         cls.organizer_user = User.objects.get(email='organizer@rubric.local')
@@ -75,7 +77,7 @@ class G3Step2JudgeUITests(TestCase):
         """Assigned judge sees their own assignments on /judge/queue."""
         response = self.client.get(reverse('judge_queue'), **self._headers('judge_a'))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Judge Assignment Queue')
+        self.assertContains(response, '<h1 class="page-title">My queue</h1>')
         self.assertContains(response, 'prj_09')
         self.assertContains(response, 'prj_17')
         self.assertContains(response, 'prj_19')
@@ -109,9 +111,9 @@ class G3Step2JudgeUITests(TestCase):
         self.assertContains(response, 'left-pane')
         self.assertContains(response, 'right-pane')
         self.assertContains(response, assignment.project.title)
-        self.assertContains(response, 'functionality')
-        self.assertContains(response, 'quality')
-        self.assertContains(response, 'innovation')
+        self.assertContains(response, 'Functionality')
+        self.assertContains(response, 'Quality')
+        self.assertContains(response, 'Innovation')
         self.assertContains(response, 'Submit &amp; Next')
 
     def test_judge_unassigned_gets_403_on_assignment_not_theirs(self):
@@ -306,13 +308,10 @@ class G3Step2JudgeUITests(TestCase):
     # -----------------------------------------------------------------------
 
     def test_organizer_progress_accessible_only_to_organizer(self):
-        """Organizer accesses /organizer/progress with 200; judges and participants get 403."""
-        # Organizer gets 200 HTML
+        """Organizer HTML GET on /organizer/progress redirects to /organizer; judges and participants get 403."""
+        # Organizer gets 302 redirect to dashboard
         org_resp = self.client.get(reverse('organizer_progress_page'), **self._headers('organizer'))
-        self.assertEqual(org_resp.status_code, 200)
-        self.assertContains(org_resp, 'Event Judging Progress')
-        self.assertContains(org_resp, 'Completed Projects')
-        self.assertContains(org_resp, 'Total Projects')
+        self.assertRedirects(org_resp, reverse('organizer_dashboard'))
 
         # Organizer gets JSON with Accept header
         org_json_resp = self.client.get(

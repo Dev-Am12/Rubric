@@ -6,6 +6,7 @@ import os
 import sys
 from pathlib import Path
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -18,17 +19,42 @@ if str(BASE_DIR) not in sys.path:
 # Load environment variables from src/.env if present
 load_dotenv(BASE_DIR / '.env')
 
-# Quick-start development settings - unsuitable for production
-SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY',
+_DEV_SECRET_KEYS = {
+    'dev-only-not-for-production',
     'dev-only-not-for-production-w8mv4t1tgl&yfgyhndd*95ku*@#vf4)3wa2tzaogxfnuxklzne',
-)
+    'build-only-secret',
+}
 
-DEBUG = os.environ.get('DJANGO_DEBUG', 'true').lower() in ('true', '1', 'yes')
+RUBRIC_PRODUCTION = os.environ.get('RUBRIC_PRODUCTION', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
+RUBRIC_DEMO_MODE = os.environ.get('RUBRIC_DEMO_MODE', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
+RUBRIC_CLIENT_IP_HEADER = os.environ.get('RUBRIC_CLIENT_IP_HEADER', '').strip()
 
-# Session cookie security setting: defaults to False for localhost docker compose adoptability,
-# set to True in production environments behind TLS (DECISIONS.md #14).
-RUBRIC_COOKIE_SECURE = os.environ.get('RUBRIC_COOKIE_SECURE', 'false').lower() in ('true', '1', 'yes')
+_env_secret_key = os.environ.get('DJANGO_SECRET_KEY', '').strip()
+if RUBRIC_PRODUCTION:
+    if not _env_secret_key or _env_secret_key in _DEV_SECRET_KEYS:
+        raise ImproperlyConfigured(
+            'DJANGO_SECRET_KEY must be set to a unique non-dev value when RUBRIC_PRODUCTION=true.'
+        )
+    SECRET_KEY = _env_secret_key
+    DEBUG = False
+    RUBRIC_SEED_DEMO_LOGINS = False
+    RUBRIC_COOKIE_SECURE = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+else:
+    # Quick-start development settings - unsuitable for production
+    SECRET_KEY = (
+        _env_secret_key
+        or 'dev-only-not-for-production-w8mv4t1tgl&yfgyhndd*95ku*@#vf4)3wa2tzaogxfnuxklzne'
+    )
+    DEBUG = os.environ.get('DJANGO_DEBUG', 'true').lower() in ('true', '1', 'yes')
+    RUBRIC_SEED_DEMO_LOGINS = os.environ.get('RUBRIC_SEED_DEMO_LOGINS', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
+    # Session cookie security setting: defaults to False for localhost docker compose adoptability,
+    # set to True in production environments behind TLS (DECISIONS.md #14).
+    RUBRIC_COOKIE_SECURE = os.environ.get('RUBRIC_COOKIE_SECURE', 'false').lower() in ('true', '1', 'yes')
+    SESSION_COOKIE_SECURE = RUBRIC_COOKIE_SECURE
+    CSRF_COOKIE_SECURE = RUBRIC_COOKIE_SECURE
 
 hosts_str = os.environ.get('DJANGO_ALLOWED_HOSTS', '*')
 if hosts_str == '*':
@@ -84,6 +110,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'rubric.context_processors.navigation',
             ],
         },
     },
@@ -100,6 +127,7 @@ DATABASES = {
             'postgresql://rubric:rubric_dev_only@localhost:5432/rubric_dev',
         ),
         conn_max_age=600,
+        conn_health_checks=True,
     )
 }
 

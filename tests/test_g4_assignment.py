@@ -1,3 +1,4 @@
+from unittest.mock import patch
 import io
 from datetime import timedelta
 
@@ -178,7 +179,8 @@ class AssignmentAlgorithmTests(AssignmentFixture, TestCase):
 class FixtureGraphHealthTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command('seed_fixtures', stdout=io.StringIO())
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures', stdout=io.StringIO())
 
     def test_graph_health_matches_manual_bfs_on_real_fixture(self):
         event = Event.objects.get(external_id='evt_01')

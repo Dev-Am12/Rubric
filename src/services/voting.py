@@ -104,7 +104,7 @@ def _fingerprint(actor, event, *, ip=None, user_agent=None, fingerprint=None):
             raise PermissionDenied
         identity = str(actor.user.pk)
     else:
-        # OPEN identity uses only REMOTE_ADDR; X-Forwarded-For is untrusted. NAT co-tenants share a ballot.
+        # OPEN identity uses the shared client IP helper (REMOTE_ADDR, or last X-Forwarded-For in production).
         identity = str(ip or '')
 
     return _pseudonym(event, _mode(event), identity)
@@ -404,11 +404,13 @@ def comment(actor, project, body, *, ip=None, user_agent=None, fingerprint=None)
 
 def _set_voting_window_now(actor, event, *, open_window):
     from services import audit
+    from rubric.demo_mode import refuse_in_demo
 
     event = _event(event)
     with transaction.atomic():
         event = _event_row_for_update(event.pk)
         require(actor, _organizer_for(actor, event))
+        refuse_in_demo("Changing the voting window")
         before = {
             'voting_opens_at': event.voting_opens_at.isoformat() if event.voting_opens_at else None,
             'voting_closes_at': event.voting_closes_at.isoformat() if event.voting_closes_at else None,
@@ -534,9 +536,20 @@ def integrity_summary(actor, event):
         }
         for project in Project.objects.filter(event=event).order_by('pk')
     ]
+    outcome_rows = [
+        {
+            'key': key,
+            'label': label,
+            'count': outcome_counts.get(key, 0),
+        }
+        for key, label in VoteAttemptOutcome.choices
+    ]
+    blocked_projects = [p for p in project_counts if p['blocked_attempts'] > 0]
     return {
         'event': event,
         'outcomes': outcome_counts,
+        'outcome_rows': outcome_rows,
         'total_attempts': sum(outcome_counts.values()),
         'projects': project_counts,
+        'blocked_projects': blocked_projects,
     }

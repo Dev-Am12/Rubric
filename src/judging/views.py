@@ -99,17 +99,22 @@ def ballot_view(request, assignment_id):
     """
     assignment = judging_services.get_assignment_for_judge(request.actor, assignment_id)
 
+    error_message = None
     if request.method == 'POST':
         scores = _extract_scores_from_post(request.POST)
         comment = request.POST.get('comment', '').strip()
-        judging_services.submit_ballot(request.actor, assignment.pk, scores, comment=comment)
-
-        next_pending = judging_services.get_next_pending_assignment(
-            request.actor, current_assignment_id=assignment.pk,
-        )
-        if next_pending:
-            return redirect('judge_ballot', assignment_id=next_pending.pk)
-        return redirect('judge_queue')
+        try:
+            judging_services.submit_ballot(request.actor, assignment.pk, scores, comment=comment)
+        except ValueError as exc:
+            error_message = str(exc)
+            assignment = judging_services.get_assignment_for_judge(request.actor, assignment_id)
+        else:
+            next_pending = judging_services.get_next_pending_assignment(
+                request.actor, current_assignment_id=assignment.pk,
+            )
+            if next_pending:
+                return redirect('judge_ballot', assignment_id=next_pending.pk)
+            return redirect('judge_queue')
 
     # GET request: load ballot and rubric criteria
     ballot = getattr(assignment, 'ballot', None)
@@ -165,8 +170,10 @@ def ballot_view(request, assignment_id):
         'current_index': current_index,
         'prev_assignment': prev_assignment,
         'next_assignment': next_assignment,
+        'error_message': error_message,
     }
-    return render(request, 'judging/ballot.html', context)
+    status_code = 400 if error_message else 200
+    return render(request, 'judging/ballot.html', context, status=status_code)
 
 
 @require_POST
@@ -202,8 +209,8 @@ def ballot_autosave_view(request, assignment_id):
 @require_GET
 def organizer_progress_page_view(request):
     """
-    Minimal organizer progress dashboard (/organizer/progress).
-    Calls services.judging.progress() for raw numbers.
+    Legacy organizer progress URL (/organizer/progress).
+    Redirects HTML requests to the organizer dashboard; keeps JSON for API-style Accept header.
     Accessible only to organizer actor.
     """
     data = judging_services.progress(request.actor)
@@ -211,13 +218,4 @@ def organizer_progress_page_view(request):
     if request.headers.get('Accept') == 'application/json':
         return JsonResponse(data)
 
-    total = data['total_projects']
-    completed = data['completed_projects']
-    percent = int((completed / total * 100)) if total else 0
-
-    context = {
-        'total_projects': total,
-        'completed_projects': completed,
-        'percent_complete': percent,
-    }
-    return render(request, 'judging/organizer_progress.html', context)
+    return redirect('organizer_dashboard')

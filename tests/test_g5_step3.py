@@ -12,6 +12,7 @@ Tests for G5 Step 3:
 3. Definition of done:
    - A brand-new registered user can register, log in, and reach a page requiring a session.
 """
+from unittest.mock import patch
 
 import io
 import re
@@ -41,7 +42,8 @@ class G5Step3RubricConfigurationTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        call_command('seed_fixtures', stdout=io.StringIO())
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures', stdout=io.StringIO())
         cls.event = Event.objects.get(external_id='evt_01')
         cls.organizer = User.objects.get(email='organizer@rubric.local')
         # Participant user from seeded persona token
@@ -270,7 +272,8 @@ class G5Step3UserAccountsTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        call_command('seed_fixtures', stdout=io.StringIO())
+        with patch.dict('os.environ', {'RUBRIC_SEED_DEMO_LOGINS': 'true'}):
+            call_command('seed_fixtures', stdout=io.StringIO())
         cls.event = Event.objects.get(external_id='evt_01')
 
     def test_register_login_logout_roundtrip_service(self):
@@ -552,5 +555,5 @@ class G5Step3UserAccountsTests(TestCase):
         # Step 4: Reach protected page requiring session
         protected_res = client.get('/my/submissions')
         self.assertEqual(protected_res.status_code, 200)
-        self.assertContains(protected_res, 'My Submissions')
+        self.assertContains(protected_res, 'My submissions')
         self.assertContains(protected_res, display_name)

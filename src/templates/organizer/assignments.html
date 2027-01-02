@@ -1,195 +1,140 @@
 {% extends "base.html" %}
 
-{% block title %}Judge Assignments & Connectivity — Organizer — Rubric{% endblock %}
+{% block title %}Assignments — Organizer — Rubric{% endblock %}
 
 {% block content %}
-<div class="container" style="max-width: 960px; margin: 0 auto; padding: var(--space-xl) var(--space-md);">
-
-  <!-- Header -->
-  <div style="margin-bottom: var(--space-lg); display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: var(--space-md);">
-    <div>
-      <div style="display: flex; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-xs);">
-        <a href="/organizer" style="color: var(--accent, #0284c7); text-decoration: none; font-size: 0.8125rem; font-weight: 500;">
-          ← Back to Dashboard
-        </a>
-      </div>
-      <h1 style="font-size: 1.75rem; font-weight: 700; margin: 0 0 var(--space-xs) 0;" id="assignments-title">
-        Assignment Engine & Graph Health
-      </h1>
-      <p style="color: var(--text-secondary, #64748b); margin: 0; font-size: 0.9375rem;">
-        Trigger additive assignment runs, monitor algebraic connectivity (Fiedler λ₂), and view run history.
-      </p>
-    </div>
-
-    <div>
-      <a href="/organizer/normalization" class="btn btn-secondary" style="font-size: 0.875rem;">
-        Normalization Proof →
-      </a>
-    </div>
+<div class="page-header">
+  <div class="page-header-text">
+    <p class="page-back"><a href="/organizer">&larr; Back to dashboard</a></p>
+    <h1 class="page-title" id="assignments-title">Assignments and connectivity</h1>
+    <p class="page-subtitle">Run additive judge assignments and inspect how connected the judging graph is.</p>
   </div>
+  <div class="page-header-actions">
+    <a href="/organizer/normalization" class="btn btn-secondary">Normalization</a>
+  </div>
+</div>
 
-  <!-- Run Trigger Form Card -->
-  <div class="card" style="background: var(--bg-surface, #ffffff); border: 1px solid var(--border-subtle, #e2e8f0); border-radius: var(--radius-lg, 8px); padding: var(--space-lg); margin-bottom: var(--space-xl); box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-    <h2 style="font-size: 1.125rem; font-weight: 600; margin: 0 0 var(--space-md) 0;">Trigger Additive Assignment Run</h2>
-    
-    <form method="post" action="/organizer/assignments" style="display: flex; gap: var(--space-md); align-items: flex-end; flex-wrap: wrap;" id="form-run-assignment">
+<section class="section-block" aria-labelledby="heading-run-assignment">
+  <div class="section-head">
+    <h2 id="heading-run-assignment">Run assignment</h2>
+  </div>
+  <div class="panel">
+    <form method="post" action="/organizer/assignments" class="filter-row" id="form-run-assignment">
       {% csrf_token %}
-      <div>
-        <label for="id_target_k" style="display: block; font-size: 0.8125rem; font-weight: 600; margin-bottom: 4px; color: var(--text-primary, #0f172a);">
-          Target Reviews per Project (k)
-        </label>
-        <input type="number" id="id_target_k" name="target_k" value="3" min="1" max="10" required
-               style="padding: 0.4rem 0.75rem; border: 1px solid var(--border-subtle, #cbd5e1); border-radius: 6px; font-size: 0.9375rem; width: 140px;">
+      <div class="field">
+        <label for="id_target_k" class="field-label">Target reviews per project</label>
+        <input type="number" id="id_target_k" name="target_k" value="3" min="1" max="10" required class="input">
       </div>
-
-      <div>
-        <label for="id_seed" style="display: block; font-size: 0.8125rem; font-weight: 600; margin-bottom: 4px; color: var(--text-primary, #0f172a);">
-          RNG Seed (Optional)
-        </label>
-        <input type="number" id="id_seed" name="seed" placeholder="0"
-               style="padding: 0.4rem 0.75rem; border: 1px solid var(--border-subtle, #cbd5e1); border-radius: 6px; font-size: 0.9375rem; width: 140px;">
+      <div class="field">
+        <label for="id_seed" class="field-label">Random seed (optional)</label>
+        <input type="number" id="id_seed" name="seed" placeholder="0" class="input">
       </div>
-
-      <div>
-        <button type="submit" class="btn btn-primary" id="btn-trigger-run" style="padding: 0.45rem 1.25rem; font-size: 0.9375rem;">
-          Run Assignment
-        </button>
+      <div class="filter-actions">
+        <button type="submit" class="btn btn-primary" id="btn-trigger-run">Run assignment</button>
       </div>
     </form>
   </div>
+</section>
 
-  <!-- Latest Connectivity Report Card -->
-  <div class="card" style="background: var(--bg-surface, #ffffff); border: 1px solid var(--border-subtle, #e2e8f0); border-radius: var(--radius-lg, 8px); padding: var(--space-lg); margin-bottom: var(--space-xl); box-shadow: 0 1px 3px rgba(0,0,0,0.05);" id="connectivity-report-card">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-md); flex-wrap: wrap; gap: var(--space-sm);">
-      <h2 style="font-size: 1.125rem; font-weight: 600; margin: 0;">Graph Health & Connectivity Report</h2>
-      {% if latest_run %}
-        <span style="font-size: 0.8125rem; color: var(--text-secondary, #64748b);" id="latest-run-info">
-          Latest Run #{{ latest_run.pk }} at {{ latest_run.run_at|date:"Y-m-d H:i:s" }} (k={{ latest_run.target_k }})
-        </span>
-      {% else %}
-        <span style="font-size: 0.8125rem; color: var(--text-secondary, #64748b);">
-          Live graph connectivity (pre-run)
-        </span>
-      {% endif %}
-    </div>
-
-    <!-- Health Metrics Grid -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-md); margin-bottom: var(--space-lg);">
-      
-      <div style="padding: var(--space-md); background: var(--bg-subtle, #f8fafc); border-radius: 6px; border: 1px solid var(--border-subtle, #e2e8f0);">
-        <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary, #64748b); letter-spacing: 0.05em;">
-          Connected Components
-        </div>
-        <div style="font-size: 1.75rem; font-weight: 700; color: {% if n_components == 1 %}#16a34a{% else %}#dc2626{% endif %}; margin-top: 4px;" id="stat-components">
-          {{ n_components }}
-        </div>
-        <div style="font-size: 0.8125rem; color: var(--text-secondary, #64748b); margin-top: 2px;">
-          Sizes: {{ component_sizes|join:", " }} judges
-        </div>
-      </div>
-
-      <div style="padding: var(--space-md); background: var(--bg-subtle, #f8fafc); border-radius: 6px; border: 1px solid var(--border-subtle, #e2e8f0);">
-        <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary, #64748b); letter-spacing: 0.05em;">
-          Global Fiedler λ₂
-        </div>
-        <div style="font-size: 1.75rem; font-weight: 700; color: var(--accent, #0284c7); margin-top: 4px;" id="stat-fiedler">
-          {{ fiedler_global|floatformat:4 }}
-        </div>
-        <div style="font-size: 0.8125rem; color: var(--text-secondary, #64748b); margin-top: 2px;">
-          Spectral gap (algebraic connectivity)
-        </div>
-      </div>
-
-      <div style="padding: var(--space-md); background: var(--bg-subtle, #f8fafc); border-radius: 6px; border: 1px solid var(--border-subtle, #e2e8f0);">
-        <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary, #64748b); letter-spacing: 0.05em;">
-          Anchor Injections
-        </div>
-        <div style="font-size: 1.75rem; font-weight: 700; color: var(--text-primary, #0f172a); margin-top: 4px;" id="stat-anchors">
-          {{ latest_run.anchor_injections|length|default:0 }}
-        </div>
-        <div style="font-size: 0.8125rem; color: var(--text-secondary, #64748b); margin-top: 2px;">
-          Component bridging assignments
-        </div>
-      </div>
-
-    </div>
-
-    <!-- Anchors & Under-coverage Details if any -->
-    {% if latest_run and latest_run.anchor_injections %}
-      <div style="margin-bottom: var(--space-md);">
-        <h4 style="font-size: 0.875rem; font-weight: 600; margin: 0 0 6px 0;">Bridging Anchor Injections</h4>
-        <ul style="margin: 0; padding-left: 20px; font-size: 0.8125rem; color: var(--text-secondary, #64748b);">
-          {% for anchor in latest_run.anchor_injections %}
-            <li>Judge <strong>{{ anchor.judge_external_id }}</strong> assigned to <strong>{{ anchor.project_id }}</strong> (bridges components {{ anchor.bridged_components|join:" ↔ " }})</li>
-          {% endfor %}
-        </ul>
-      </div>
+<section class="section-block" id="connectivity-report-card" aria-labelledby="heading-connectivity-report">
+  <div class="section-head">
+    <h2 id="heading-connectivity-report">Connectivity report</h2>
+    {% if latest_run %}
+      <span class="section-note" id="latest-run-info">
+        Latest run #{{ latest_run.pk }} &middot; {{ latest_run.run_at|date:"Y-m-d H:i" }} UTC (target {{ latest_run.target_k }})
+      </span>
+    {% else %}
+      <span class="section-note">Live graph before any run</span>
     {% endif %}
-
-    {% if latest_run and latest_run.under_coverage %}
-      <div>
-        <h4 style="font-size: 0.875rem; font-weight: 600; color: #b45309; margin: 0 0 6px 0;">Under-Covered Projects in Latest Run</h4>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          {% for uc in latest_run.under_coverage %}
-            <span style="font-size: 0.8125rem; padding: 2px 8px; background: #fef3c7; color: #92400e; border-radius: 4px; border: 1px solid #fde68a;">
-              {{ uc.project_id }}: {{ uc.got }}/{{ uc.wanted }} reviews
-            </span>
-          {% endfor %}
-        </div>
-      </div>
-    {% endif %}
-
   </div>
 
-  <!-- Assignment Run History Table Card -->
-  <div class="card" style="background: var(--bg-surface, #ffffff); border: 1px solid var(--border-subtle, #e2e8f0); border-radius: var(--radius-lg, 8px); padding: var(--space-lg); box-shadow: 0 1px 3px rgba(0,0,0,0.05);" id="run-history-card">
-    <h2 style="font-size: 1.125rem; font-weight: 600; margin: 0 0 var(--space-md) 0;">AssignmentRun History</h2>
+  <div class="stat-grid">
+    <div class="panel stat">
+      <div class="stat-value" id="stat-components">{{ n_components }}</div>
+      <div class="stat-label">Connected group{{ n_components|pluralize }} (sizes: {{ component_sizes|join:", " }} judges)</div>
+    </div>
+    <div class="panel stat">
+      <div class="stat-value" id="stat-fiedler">{{ fiedler_global|floatformat:4 }}</div>
+      <div class="stat-label">Connectivity score (Fiedler)</div>
+    </div>
+    <div class="panel stat">
+      <div class="stat-value" id="stat-anchors">{{ latest_run.anchor_injections|length|default:0 }}</div>
+      <div class="stat-label">Bridge assignments added</div>
+    </div>
+  </div>
 
-    {% if runs %}
-      <table style="width: 100%; border-collapse: collapse; font-size: 0.875rem;" id="runs-history-table">
+  {% if latest_run and latest_run.anchor_injections %}
+    <div class="stack sub-section">
+      <h3 class="sub-heading">Bridge assignments</h3>
+      <ul class="reading-list">
+        {% for anchor in latest_run.anchor_injections %}
+          <li>Judge <strong>{{ anchor.judge_external_id }}</strong> assigned to <strong>{{ anchor.project_id }}</strong> (bridges groups {{ anchor.bridged_components|join:" and " }})</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  {% if latest_run and latest_run.under_coverage %}
+    <div class="stack sub-section">
+      <h3 class="sub-heading">Under-covered projects in latest run</h3>
+      <div class="tag-list">
+        {% for uc in latest_run.under_coverage %}
+          <span class="badge badge-warn">{{ uc.project_id }}: {{ uc.got }}/{{ uc.wanted }} reviews</span>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+</section>
+
+<section class="section-block" id="run-history-card" aria-labelledby="heading-run-history">
+  <div class="section-head">
+    <h2 id="heading-run-history">Run history</h2>
+  </div>
+  {% if runs %}
+    <div class="table-scroll">
+      <table class="data-table" id="runs-history-table">
         <thead>
-          <tr style="border-bottom: 2px solid var(--border-subtle, #e2e8f0); text-align: left;">
-            <th style="padding: 8px 12px;">Run #</th>
-            <th style="padding: 8px 12px;">Computed At</th>
-            <th style="padding: 8px 12px;">Target (k)</th>
-            <th style="padding: 8px 12px;">Seed</th>
-            <th style="padding: 8px 12px;">Components</th>
-            <th style="padding: 8px 12px;">Fiedler λ₂</th>
-            <th style="padding: 8px 12px;">Anchors</th>
-            <th style="padding: 8px 12px;">Under-coverage</th>
+          <tr>
+            <th scope="col">Run</th>
+            <th scope="col">Computed (UTC)</th>
+            <th scope="col" class="num">Target</th>
+            <th scope="col" class="num">Seed</th>
+            <th scope="col" class="num">Groups</th>
+            <th scope="col" class="num">Fiedler</th>
+            <th scope="col" class="num">Bridges</th>
+            <th scope="col">Coverage</th>
           </tr>
         </thead>
         <tbody>
           {% for r in runs %}
-            <tr style="border-bottom: 1px solid var(--border-subtle, #e2e8f0);">
-              <td style="padding: 8px 12px; font-weight: 600;">#{{ r.pk }}</td>
-              <td style="padding: 8px 12px; color: var(--text-secondary, #64748b);">{{ r.run_at|date:"Y-m-d H:i:s" }}</td>
-              <td style="padding: 8px 12px;">{{ r.target_k }}</td>
-              <td style="padding: 8px 12px; color: var(--text-secondary, #64748b);">{{ r.seed }}</td>
-              <td style="padding: 8px 12px;">
-                <span style="font-weight: 600; color: {% if r.connectivity_report.n_components == 1 %}#16a34a{% else %}#dc2626{% endif %};">
-                  {{ r.connectivity_report.n_components|default:1 }}
-                </span>
-              </td>
-              <td style="padding: 8px 12px; font-family: monospace;">{{ r.connectivity_report.fiedler_value_global|floatformat:4 }}</td>
-              <td style="padding: 8px 12px;">{{ r.anchor_injections|length }}</td>
-              <td style="padding: 8px 12px;">
-                {% if r.under_coverage %}
-                  <span style="color: #b45309; font-weight: 500;">{{ r.under_coverage|length }} project{{ r.under_coverage|length|pluralize }}</span>
+            <tr>
+              <td class="mono"><strong>#{{ r.pk }}</strong></td>
+              <td class="muted">{{ r.run_at|date:"Y-m-d H:i" }}</td>
+              <td class="num">{{ r.target_k }}</td>
+              <td class="num muted">{{ r.seed }}</td>
+              <td class="num">
+                {% if r.connectivity_report.n_components == 1 %}
+                  <span class="badge badge-ok">{{ r.connectivity_report.n_components|default:1 }}</span>
                 {% else %}
-                  <span style="color: #16a34a;">0 (complete)</span>
+                  <span class="badge badge-danger">{{ r.connectivity_report.n_components|default:1 }}</span>
+                {% endif %}
+              </td>
+              <td class="num mono">{{ r.connectivity_report.fiedler_value_global|floatformat:4 }}</td>
+              <td class="num">{{ r.anchor_injections|length }}</td>
+              <td>
+                {% if r.under_coverage %}
+                  <span class="badge badge-warn">{{ r.under_coverage|length }} project{{ r.under_coverage|length|pluralize }} short</span>
+                {% else %}
+                  <span class="badge badge-ok">Complete</span>
                 {% endif %}
               </td>
             </tr>
           {% endfor %}
         </tbody>
       </table>
-    {% else %}
-      <p style="color: var(--text-secondary, #64748b); font-size: 0.875rem; margin: 0;">
-        No assignment runs recorded yet. Use the form above to trigger the first run.
-      </p>
-    {% endif %}
-  </div>
-
-</div>
+    </div>
+  {% else %}
+    <div class="empty-state">No assignment runs recorded yet. Use the form above to start the first run.</div>
+  {% endif %}
+</section>
 {% endblock %}

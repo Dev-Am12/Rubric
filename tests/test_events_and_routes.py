@@ -1,6 +1,6 @@
 """
 Tests for G1 Step 2:
-  1. P-11 route name resolution via reverse() (.dogfood.toml)
+  1. P-11 route name resolution via reverse() (hackathon-deliverables/.dogfood.toml)
   2. Placeholder view responses (200 OK)
   3. events.Prize model fields and relationships
   4. events service layer: create_event, create_track, create_prize, get_event
@@ -27,7 +27,7 @@ import services.events  # Verify domain package import works too
 class P11RouteResolutionTest(TestCase):
     """
     Verify all five P-11 route names resolve to the exact paths declared in
-    .dogfood.toml:
+    hackathon-deliverables/.dogfood.toml:
       - gallery      -> /projects
       - submit       -> /projects/new
       - judge_scores -> /api/judge/scores

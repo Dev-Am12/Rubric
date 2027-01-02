@@ -22,9 +22,12 @@ services:
       - "8080:8080"
     environment:
       DATABASE_URL: postgres://rubric:rubric_dev_only@db:5432/rubric
-      DJANGO_SECRET_KEY: dev-only-not-for-production
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-only-not-for-production}
       DJANGO_DEBUG: "false"
       DJANGO_ALLOWED_HOSTS: "*"
+      RUBRIC_PRODUCTION: ${RUBRIC_PRODUCTION:-false}
+      RUBRIC_SEED_DEMO_LOGINS: ${RUBRIC_SEED_DEMO_LOGINS:-false}
+      RUBRIC_DEMO_MODE: ${RUBRIC_DEMO_MODE:-false}
 
 volumes:
   rubric_dbdata:

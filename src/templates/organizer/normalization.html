@@ -1,331 +1,236 @@
 {% extends "base.html" %}
 
-{% block title %}Normalization Proof & Rankings — Organizer — Rubric{% endblock %}
+{% block title %}Normalization — Organizer — Rubric{% endblock %}
 
 {% block content %}
-<div class="container" style="max-width: 1040px; margin: 0 auto; padding: var(--space-xl) var(--space-md);">
-
-  <!-- Header -->
-  <div style="margin-bottom: var(--space-lg); display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: var(--space-md);">
-    <div>
-      <div style="display: flex; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-xs);">
-        <a href="/organizer" style="color: var(--accent, #0284c7); text-decoration: none; font-size: 0.8125rem; font-weight: 500;">
-          ← Back to Dashboard
-        </a>
-      </div>
-      <h1 style="font-size: 1.75rem; font-weight: 700; margin: 0 0 var(--space-xs) 0;" id="normalization-title">
-        Normalization Proof & Final Rankings
-      </h1>
-      <p style="color: var(--text-secondary, #64748b); margin: 0; font-size: 0.9375rem;">
-        Component-aware empirical-Bayes score normalization artifact and deterministic rank shifts.
-      </p>
-    </div>
-
-    <!-- Actions -->
-    <div style="display: flex; gap: var(--space-sm); align-items: center; flex-wrap: wrap;">
-      <form method="post" action="/organizer/normalization" style="margin: 0;" id="form-run-normalization">
+<div class="page-header">
+  <div class="page-header-text">
+    <p class="page-back"><a href="/organizer">&larr; Back to dashboard</a></p>
+    <h1 class="page-title" id="normalization-title">Normalization and rankings</h1>
+    <p class="page-subtitle">Adjusted scores, rank changes, and evidence behind the event standings.</p>
+  </div>
+  <div class="page-header-actions">
+    <form method="post" action="/organizer/normalization" id="form-run-normalization">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-secondary" id="btn-recompute-normalization">Re-run normalization</button>
+    </form>
+    <a href="/organizer/normalization?format=csv" class="btn btn-secondary" id="btn-download-proof-csv">Download proof CSV</a>
+    <a href="/api/export.csv" class="btn btn-primary" id="btn-export-final-csv">Export CSV</a>
+    {% if published_run %}
+      <a href="{% url 'public_standings' event_slug=event.slug %}" class="btn btn-secondary" id="btn-view-standings">View standings</a>
+    {% endif %}
+    {% if latest_run.published_at %}
+      <form method="post" action="{% url 'organizer_normalization_unpublish' run_id=latest_run.pk %}">
         {% csrf_token %}
-        <button type="submit" class="btn btn-secondary" id="btn-recompute-normalization" style="font-size: 0.875rem;">
-          Re-run Normalization
-        </button>
+        <button type="submit" class="btn btn-secondary" id="btn-unpublish-run">Unpublish run #{{ latest_run.pk }}</button>
       </form>
-      <a href="/organizer/normalization?format=csv" class="btn btn-secondary" id="btn-download-proof-csv" style="font-size: 0.875rem;">
-        Download Proof CSV
-      </a>
-      <a href="/api/export.csv" class="btn btn-primary" id="btn-export-final-csv" style="font-size: 0.875rem;">
-        Export CSV ▾
-      </a>
+    {% else %}
+      <form method="post" action="{% url 'organizer_normalization_publish' run_id=latest_run.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary" id="btn-publish-run">Publish run #{{ latest_run.pk }}</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if published_run %}
+  <div class="notice notice-ok">
+    Published: <strong>Run #{{ published_run.pk }}</strong> ({{ published_run.published_at|date:"Y-m-d H:i" }} UTC) &mdash;
+    <a href="{% url 'public_standings' event_slug=event.slug %}">/standings/{{ event.slug }}</a>
+    {% if published_run.pk != latest_run.pk %}
+      <form method="post" action="{% url 'organizer_normalization_unpublish' run_id=published_run.pk %}" class="inline-form">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-secondary">Unpublish run #{{ published_run.pk }}</button>
+      </form>
+    {% endif %}
+  </div>
+{% else %}
+  <div class="notice">
+    Standings are currently <strong>unpublished</strong>.
+  </div>
+{% endif %}
+
+<section class="section-block" id="norm-parameters-card" aria-labelledby="heading-run-params">
+  <div class="section-head">
+    <h2 id="heading-run-params">Run parameters</h2>
+    <span class="section-note" id="run-timestamp">Run #{{ latest_run.pk }} computed {{ latest_run.computed_at|date:"Y-m-d H:i" }} UTC</span>
+  </div>
+  <div class="stat-grid">
+    <div class="panel stat">
+      <div class="stat-label">Method</div>
+      <div class="param-value">{{ method_display }}</div>
+      <div class="stat-label">Prior strength {{ params.kappa0 }}, variance prior {{ params.nu0 }}</div>
+    </div>
+    <div class="panel stat">
+      <div class="stat-label">Ranking scope</div>
+      <div class="param-value">{{ params.ranking_scope|capfirst }}</div>
+      <div class="stat-label">{{ params.component_count }} connected group{{ params.component_count|pluralize }}</div>
+    </div>
+    <div class="panel stat">
+      <div class="stat-label">Event average</div>
+      <div class="param-value mono">{{ params.pooled_mean|floatformat:3 }}</div>
+      <div class="stat-label">Variance {{ params.pooled_variance|floatformat:3 }}</div>
+    </div>
+    <div class="panel stat">
+      <div class="stat-label">Projects evaluated</div>
+      <div class="param-value">{{ ranked_scores }}/{{ total_scores }} ranked</div>
+      <div class="stat-label">{{ excluded_scores }} excluded (duplicate)</div>
+    </div>
+  </div>
+</section>
+
+<section class="section-block" id="norm-evidence-card" aria-labelledby="heading-evidence">
+  <div class="section-head">
+    <div>
+      <h2 id="heading-evidence">Evidence and validation</h2>
+      <p class="section-note">Measured spread reduction on this event, followed by synthetic ground-truth checks.</p>
     </div>
   </div>
 
-  <!-- Run Metadata & Parameters Card -->
-  <div class="card" style="background: var(--bg-surface, #ffffff); border: 1px solid var(--border-subtle, #e2e8f0); border-radius: var(--radius-lg, 8px); padding: var(--space-lg); margin-bottom: var(--space-xl); box-shadow: 0 1px 3px rgba(0,0,0,0.05);" id="norm-parameters-card">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-md); flex-wrap: wrap; gap: var(--space-xs);">
-      <h2 style="font-size: 1.125rem; font-weight: 600; margin: 0;">Run Parameters (Empirical Bayes)</h2>
-      <span style="font-size: 0.8125rem; color: var(--text-secondary, #64748b);" id="run-timestamp">
-        Run #{{ latest_run.pk }} computed at {{ latest_run.computed_at|date:"Y-m-d H:i:s" }}
-      </span>
+  <div class="evidence-grid">
+    <div class="panel stack" id="real-fixture-evidence">
+      <div class="card-header-line">
+        <h3 class="sub-heading">Evidence from this event</h3>
+        <span class="badge badge-accent">{{ calibration_evidence.ballot_count }} ballots &middot; {{ calibration_evidence.judge_count }} judges</span>
+      </div>
+      <p class="muted">Spread of judge averages before and after adjustment (duplicates excluded):</p>
+      <div class="stat-grid-tight">
+        <div>
+          <div class="stat-label">Raw judge spread</div>
+          <div class="param-value mono" id="raw-judge-stdev">{{ calibration_evidence.raw_mean_stdev|floatformat:4 }}</div>
+          <div class="field-help">Sample: {{ calibration_evidence.raw_mean_sample_stdev|floatformat:4 }}</div>
+        </div>
+        <div>
+          <div class="stat-label">Adjusted ballot spread</div>
+          <div class="param-value mono" id="norm-ballot-stdev">{{ calibration_evidence.norm_mean_stdev|floatformat:4 }}</div>
+          <div class="field-help">Sample: {{ calibration_evidence.norm_mean_sample_stdev|floatformat:4 }}</div>
+        </div>
+      </div>
+      <p class="field-help">Spread reduced by <strong>{{ calibration_evidence.stdev_reduction|floatformat:4 }}</strong> ({{ calibration_evidence.reduction_pct|floatformat:1 }}%).</p>
     </div>
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-md);">
-      
-      <div style="padding: var(--space-sm) var(--space-md); background: var(--bg-subtle, #f8fafc); border-radius: 6px; border: 1px solid var(--border-subtle, #e2e8f0);">
-        <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary, #64748b);">Method</div>
-        <div style="font-size: 0.9375rem; font-weight: 600; margin-top: 2px;">{{ latest_run.method_name }}</div>
-        <div style="font-size: 0.75rem; color: var(--text-secondary, #64748b);">κ₀={{ params.kappa0 }}, ν₀={{ params.nu0 }}</div>
+    <div class="panel stack" id="synthetic-validation-evidence">
+      <div class="card-header-line">
+        <h3 class="sub-heading">Synthetic ground-truth check</h3>
+        <span class="badge badge-warn">SYNTHETIC &middot; Seed {{ synthetic_evidence.seed }}</span>
       </div>
-
-      <div style="padding: var(--space-sm) var(--space-md); background: var(--bg-subtle, #f8fafc); border-radius: 6px; border: 1px solid var(--border-subtle, #e2e8f0);">
-        <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary, #64748b);">Ranking Scope</div>
-        <div style="font-size: 0.9375rem; font-weight: 600; margin-top: 2px; text-transform: capitalize;">{{ params.ranking_scope }}</div>
-        <div style="font-size: 0.75rem; color: var(--text-secondary, #64748b);">Components: {{ params.component_count }}</div>
+      <p class="muted">20 synthetic projects and 10 biased judges. Rank correlation with planted quality:</p>
+      <div class="stat-grid-tight">
+        <div>
+          <div class="stat-label">Raw ranking correlation</div>
+          <div class="param-value mono" id="synthetic-raw-spearman">{{ synthetic_evidence.raw_spearman|floatformat:4 }}</div>
+        </div>
+        <div>
+          <div class="stat-label">Adjusted ranking correlation</div>
+          <div class="param-value mono" id="synthetic-norm-spearman">{{ synthetic_evidence.normalized_spearman|floatformat:4 }}</div>
+        </div>
       </div>
-
-      <div style="padding: var(--space-sm) var(--space-md); background: var(--bg-subtle, #f8fafc); border-radius: 6px; border: 1px solid var(--border-subtle, #e2e8f0);">
-        <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary, #64748b);">Global Pool</div>
-        <div style="font-size: 0.9375rem; font-weight: 600; margin-top: 2px;">μ₀ = {{ params.pooled_mean|floatformat:3 }}</div>
-        <div style="font-size: 0.75rem; color: var(--text-secondary, #64748b);">σ₀² = {{ params.pooled_variance|floatformat:3 }}</div>
-      </div>
-
-      <div style="padding: var(--space-sm) var(--space-md); background: var(--bg-subtle, #f8fafc); border-radius: 6px; border: 1px solid var(--border-subtle, #e2e8f0);">
-        <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary, #64748b);">Evaluated</div>
-        <div style="font-size: 0.9375rem; font-weight: 600; margin-top: 2px;">{{ ranked_scores }}/{{ total_scores }} ranked</div>
-        <div style="font-size: 0.75rem; color: var(--text-secondary, #64748b);">{{ excluded_scores }} excluded (duplicate)</div>
-      </div>
-
+      <p class="field-help">Improvement: <strong>+{{ synthetic_evidence.improvement|floatformat:4 }}</strong> over raw averages.</p>
     </div>
-  </div>
 
-  <!-- Normalization Evidence & Empirical Validation Card -->
-  <div class="card" style="background: var(--bg-surface, #ffffff); border: 1px solid var(--border-subtle, #e2e8f0); border-radius: var(--radius-lg, 8px); padding: var(--space-lg); margin-bottom: var(--space-xl); box-shadow: 0 1px 3px rgba(0,0,0,0.05);" id="norm-evidence-card">
-    <div style="margin-bottom: var(--space-md);">
-      <h2 style="font-size: 1.125rem; font-weight: 600; margin: 0 0 var(--space-2xs) 0;">Normalization Evidence & Empirical Validation</h2>
-      <p style="color: var(--text-secondary, #64748b); font-size: 0.875rem; margin: 0;">
-        Empirical measurements proving shrinkage pulls dispersed judge calibration toward consensus and recovers ground-truth ranking.
+    <div class="panel stack evidence-grid-wide" id="synthetic-validation-sweep">
+      <div class="card-header-line">
+        <h3 class="sub-heading">Synthetic 100-seed sweep</h3>
+        <span class="badge badge-warn">SYNTHETIC &middot; 100 Seeds</span>
+      </div>
+      <p class="muted">Correlation with planted quality across 100 simulated seeds:</p>
+      <div class="table-scroll">
+        <table class="data-table data-table-compact" id="synthetic-sweep-table">
+          <thead>
+            <tr>
+              <th scope="col">Metric</th>
+              <th scope="col" class="num">Mean</th>
+              <th scope="col" class="num">Median</th>
+              <th scope="col" class="num">Min</th>
+              <th scope="col" class="num">Max</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Raw</td>
+              <td class="num mono" id="sweep-raw-mean">{{ synthetic_sweep.raw_mean|floatformat:4 }}</td>
+              <td class="num mono" id="sweep-raw-median">{{ synthetic_sweep.raw_median|floatformat:4 }}</td>
+              <td class="num mono" id="sweep-raw-min">{{ synthetic_sweep.raw_min|floatformat:4 }}</td>
+              <td class="num mono" id="sweep-raw-max">{{ synthetic_sweep.raw_max|floatformat:4 }}</td>
+            </tr>
+            <tr>
+              <td>Adjusted</td>
+              <td class="num mono" id="sweep-norm-mean">{{ synthetic_sweep.norm_mean|floatformat:4 }}</td>
+              <td class="num mono" id="sweep-norm-median">{{ synthetic_sweep.norm_median|floatformat:4 }}</td>
+              <td class="num mono" id="sweep-norm-min">{{ synthetic_sweep.norm_min|floatformat:4 }}</td>
+              <td class="num mono" id="sweep-norm-max">{{ synthetic_sweep.norm_max|floatformat:4 }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="field-help" id="sweep-win-summary">
+        Adjusted beats raw in <strong>{{ synthetic_sweep.win_count }}/{{ synthetic_sweep.num_seeds }}</strong> seeds ({{ synthetic_sweep.win_percentage|floatformat:1 }}%, fraction <span id="sweep-win-fraction">{{ synthetic_sweep.win_fraction|floatformat:2 }}</span>).
       </p>
     </div>
-
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-lg);" class="evidence-grid">
-      
-      <!-- REAL FIXTURE EVIDENCE (Real First) -->
-      <div style="padding: var(--space-md); background: var(--bg-subtle, #f8fafc); border-radius: 6px; border: 1px solid var(--border-subtle, #e2e8f0);" id="real-fixture-evidence">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-xs); flex-wrap: wrap; gap: 4px;">
-          <span style="font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; color: var(--accent, #0284c7);">
-            Real Fixture Evidence (evt_01)
-          </span>
-          <span class="badge" style="background: #e0f2fe; color: #0369a1; font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; font-weight: 600;">
-            {{ calibration_evidence.ballot_count }} ballots &middot; {{ calibration_evidence.judge_count }} judges
-          </span>
-        </div>
-        <div style="font-size: 0.8125rem; color: var(--text-secondary, #64748b); margin-bottom: var(--space-sm);">
-          Inter-judge rating spread across judges before and after empirical-Bayes shrinkage (excluding duplicate prj_07):
-        </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); margin-bottom: var(--space-sm);">
-          <div style="background: #fff; padding: var(--space-xs) var(--space-sm); border-radius: 4px; border: 1px solid var(--border-subtle, #e2e8f0);">
-            <div style="font-size: 0.75rem; color: var(--text-muted, #94a3b8);">Raw Judge Means Stdev</div>
-            <div style="font-size: 1.125rem; font-weight: 700; color: var(--text-primary, #0f172a); font-family: monospace;" id="raw-judge-stdev">
-              {{ calibration_evidence.raw_mean_stdev|floatformat:4 }}
-            </div>
-            <div style="font-size: 0.6875rem; color: var(--text-muted, #94a3b8);">Sample: {{ calibration_evidence.raw_mean_sample_stdev|floatformat:4 }}</div>
-          </div>
-          <div style="background: #fff; padding: var(--space-xs) var(--space-sm); border-radius: 4px; border: 1px solid var(--border-subtle, #e2e8f0);">
-            <div style="font-size: 0.75rem; color: var(--text-muted, #94a3b8);">Norm Ballot Means Stdev</div>
-            <div style="font-size: 1.125rem; font-weight: 700; color: #16a34a; font-family: monospace;" id="norm-ballot-stdev">
-              {{ calibration_evidence.norm_mean_stdev|floatformat:4 }}
-            </div>
-            <div style="font-size: 0.6875rem; color: var(--text-muted, #94a3b8);">Sample: {{ calibration_evidence.norm_mean_sample_stdev|floatformat:4 }}</div>
-          </div>
-        </div>
-        <div style="font-size: 0.8125rem; color: var(--text-primary, #0f172a); background: #f0fdf4; border: 1px solid #bbf7d0; padding: var(--space-xs) var(--space-sm); border-radius: 4px;">
-          <strong>Variance Reduction:</strong> Spread shrunk by <strong>{{ calibration_evidence.stdev_reduction|floatformat:4 }}</strong> ({{ calibration_evidence.reduction_pct|floatformat:1 }}% dispersion reduction toward event consensus).
-        </div>
-      </div>
-
-      <!-- SYNTHETIC VALIDATION (Synthetic clearly labelled) -->
-      <div style="padding: var(--space-md); background: var(--bg-subtle, #f8fafc); border-radius: 6px; border: 1px solid var(--border-subtle, #e2e8f0);" id="synthetic-validation-evidence">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-xs); flex-wrap: wrap; gap: 4px;">
-          <span style="font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; color: #b45309;">
-            Synthetic Ground-Truth Validation (SYNTHETIC)
-          </span>
-          <span class="badge" style="background: #fef3c7; color: #92400e; font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; font-weight: 600;">
-            SYNTHETIC &middot; Seed {{ synthetic_evidence.seed }}
-          </span>
-        </div>
-        <div style="font-size: 0.8125rem; color: var(--text-secondary, #64748b); margin-bottom: var(--space-sm);">
-          20 projects with planted true quality &middot; 10 judges with systematic bias [-1.5, +1.5] &middot; Spearman correlation with ground truth:
-        </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); margin-bottom: var(--space-sm);">
-          <div style="background: #fff; padding: var(--space-xs) var(--space-sm); border-radius: 4px; border: 1px solid var(--border-subtle, #e2e8f0);">
-            <div style="font-size: 0.75rem; color: var(--text-muted, #94a3b8);">Raw Ranking vs Truth</div>
-            <div style="font-size: 1.125rem; font-weight: 700; color: var(--text-primary, #0f172a); font-family: monospace;" id="synthetic-raw-spearman">
-              {{ synthetic_evidence.raw_spearman|floatformat:4 }}
-            </div>
-            <div style="font-size: 0.6875rem; color: var(--text-muted, #94a3b8);">Spearman &rho;</div>
-          </div>
-          <div style="background: #fff; padding: var(--space-xs) var(--space-sm); border-radius: 4px; border: 1px solid var(--border-subtle, #e2e8f0);">
-            <div style="font-size: 0.75rem; color: var(--text-muted, #94a3b8);">Norm Ranking vs Truth</div>
-            <div style="font-size: 1.125rem; font-weight: 700; color: #16a34a; font-family: monospace;" id="synthetic-norm-spearman">
-              {{ synthetic_evidence.normalized_spearman|floatformat:4 }}
-            </div>
-            <div style="font-size: 0.6875rem; color: var(--text-muted, #94a3b8);">Spearman &rho;</div>
-          </div>
-        </div>
-        <div style="font-size: 0.8125rem; color: var(--text-primary, #0f172a); background: #fefce8; border: 1px solid #fef08a; padding: var(--space-xs) var(--space-sm); border-radius: 4px;">
-          <strong>Ranking Fidelity:</strong> Normalized ranking correlation improves by <strong>+{{ synthetic_evidence.improvement|floatformat:4 }}</strong> over raw averages.
-        </div>
-      </div>
-
-      <!-- SYNTHETIC VALIDATION SWEEP (100 Seeds, Synthetic clearly labelled) -->
-      <div style="padding: var(--space-md); background: var(--bg-subtle, #f8fafc); border-radius: 6px; border: 1px solid var(--border-subtle, #e2e8f0);" id="synthetic-validation-sweep">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-xs); flex-wrap: wrap; gap: 4px;">
-          <span style="font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; color: #b45309;">
-            Synthetic 100-Seed Sweep (SYNTHETIC)
-          </span>
-          <span class="badge" style="background: #fef3c7; color: #92400e; font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; font-weight: 600;">
-            SYNTHETIC &middot; 100 Seeds
-          </span>
-        </div>
-        <div style="font-size: 0.8125rem; color: var(--text-secondary, #64748b); margin-bottom: var(--space-sm);">
-          100 Monte-Carlo seeds evaluating Spearman correlation with planted ground-truth quality:
-        </div>
-        <div style="margin-bottom: var(--space-sm); overflow-x: auto;">
-          <table style="width: 100%; font-size: 0.75rem; border-collapse: collapse; text-align: left;" id="synthetic-sweep-table">
-            <thead>
-              <tr style="border-bottom: 1px solid var(--border-subtle, #e2e8f0); color: var(--text-muted, #94a3b8);">
-                <th style="padding: 2px 4px;">Metric</th>
-                <th style="padding: 2px 4px;">Mean</th>
-                <th style="padding: 2px 4px;">Median</th>
-                <th style="padding: 2px 4px;">Min</th>
-                <th style="padding: 2px 4px;">Max</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr style="border-bottom: 1px solid var(--border-subtle, #e2e8f0);">
-                <td style="padding: 4px; font-weight: 600; color: var(--text-primary, #0f172a);">Raw &rho;</td>
-                <td style="padding: 4px; font-family: monospace;" id="sweep-raw-mean">{{ synthetic_sweep.raw_mean|floatformat:4 }}</td>
-                <td style="padding: 4px; font-family: monospace;" id="sweep-raw-median">{{ synthetic_sweep.raw_median|floatformat:4 }}</td>
-                <td style="padding: 4px; font-family: monospace;" id="sweep-raw-min">{{ synthetic_sweep.raw_min|floatformat:4 }}</td>
-                <td style="padding: 4px; font-family: monospace;" id="sweep-raw-max">{{ synthetic_sweep.raw_max|floatformat:4 }}</td>
-              </tr>
-              <tr>
-                <td style="padding: 4px; font-weight: 600; color: #16a34a;">Norm &rho;</td>
-                <td style="padding: 4px; font-family: monospace; color: #16a34a; font-weight: 700;" id="sweep-norm-mean">{{ synthetic_sweep.norm_mean|floatformat:4 }}</td>
-                <td style="padding: 4px; font-family: monospace; color: #16a34a;" id="sweep-norm-median">{{ synthetic_sweep.norm_median|floatformat:4 }}</td>
-                <td style="padding: 4px; font-family: monospace; color: #16a34a;" id="sweep-norm-min">{{ synthetic_sweep.norm_min|floatformat:4 }}</td>
-                <td style="padding: 4px; font-family: monospace; color: #16a34a;" id="sweep-norm-max">{{ synthetic_sweep.norm_max|floatformat:4 }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div style="font-size: 0.8125rem; color: var(--text-primary, #0f172a); background: #fefce8; border: 1px solid #fef08a; padding: var(--space-xs) var(--space-sm); border-radius: 4px;" id="sweep-win-summary">
-          <strong>Normalized Beats Raw:</strong> In <strong>{{ synthetic_sweep.win_count }}/{{ synthetic_sweep.num_seeds }}</strong> seeds (<strong>{{ synthetic_sweep.win_percentage|floatformat:1 }}%</strong>, fraction: <span id="sweep-win-fraction">{{ synthetic_sweep.win_fraction|floatformat:2 }}</span>).
-        </div>
-      </div>
-
-    </div>
   </div>
+</section>
 
-  <!-- Normalization Proof Table Card -->
-  <div class="card" style="background: var(--bg-surface, #ffffff); border: 1px solid var(--border-subtle, #e2e8f0); border-radius: var(--radius-lg, 8px); padding: var(--space-lg); box-shadow: 0 1px 3px rgba(0,0,0,0.05); overflow-x: auto;" id="proof-table-card">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-md);">
-      <h2 style="font-size: 1.125rem; font-weight: 600; margin: 0;">The Normalization Proof Table</h2>
-      <span style="font-size: 0.8125rem; color: var(--text-secondary, #64748b);">
-        Sorted by normalized rank
-      </span>
-    </div>
-
-    <table style="width: 100%; border-collapse: collapse; font-size: 0.875rem;" id="proof-table">
+<section class="section-block" id="proof-table-card" aria-labelledby="heading-proof-table">
+  <div class="section-head">
+    <h2 id="heading-proof-table">Rankings table</h2>
+    <span class="section-note">Sorted by adjusted rank</span>
+  </div>
+  <div class="table-scroll">
+    <table class="data-table" id="proof-table">
       <thead>
-        <tr style="border-bottom: 2px solid var(--border-subtle, #e2e8f0); text-align: left; background: var(--bg-subtle, #f8fafc);">
-          <th style="padding: 10px 12px;">Norm Rank</th>
-          <th style="padding: 10px 12px;">Project</th>
-          <th style="padding: 10px 12px;">Raw Mean</th>
-          <th style="padding: 10px 12px;">Norm Mean</th>
-          <th style="padding: 10px 12px;">Raw Rank</th>
-          <th style="padding: 10px 12px;">Δ Rank</th>
-          <th style="padding: 10px 12px;">Reviews</th>
-          <th style="padding: 10px 12px;">Flags</th>
+        <tr>
+          <th scope="col">Norm Rank</th>
+          <th scope="col">Project</th>
+          <th scope="col" class="num">Raw mean</th>
+          <th scope="col" class="num">Adjusted mean</th>
+          <th scope="col" class="num">Raw rank</th>
+          <th scope="col" class="num">Δ Rank</th>
+          <th scope="col" class="num">Reviews</th>
+          <th scope="col">Flags</th>
         </tr>
       </thead>
       <tbody>
         {% for row in table_rows %}
-          <tr style="border-bottom: 1px solid var(--border-subtle, #e2e8f0); {% if row.is_duplicate %}background: #fffbeb;{% endif %}" id="row-{{ row.project_key }}">
-            <!-- Normalized Rank -->
-            <td style="padding: 10px 12px; font-weight: 700;">
+          <tr id="row-{{ row.project_key }}"{% if row.is_duplicate %} class="row-muted"{% endif %}>
+            <td>
               {% if row.normalized_rank %}
-                #{{ row.normalized_rank }}
+                <strong>#{{ row.normalized_rank }}</strong>
               {% else %}
-                <span style="color: #92400e; font-size: 0.75rem; font-weight: 600; padding: 2px 6px; background: #fef3c7; border-radius: 4px;">
-                  EXCLUDED
-                </span>
+                <span class="badge badge-warn">Excluded</span>
               {% endif %}
             </td>
-
-            <!-- Project ID & Title -->
-            <td style="padding: 10px 12px;">
-              <div style="font-weight: 600;">
-                <a href="/projects/{{ row.project.pk }}" style="color: var(--text-primary, #0f172a); text-decoration: none;">
-                  {{ row.project_key }}
-                </a>
-              </div>
-              <div style="font-size: 0.75rem; color: var(--text-secondary, #64748b);">
-                {{ row.project.title|truncatechars:35 }}
-              </div>
+            <td>
+              <div><a href="/projects/{{ row.project.pk }}"><strong>{{ row.project_key }}</strong></a></div>
+              <div class="muted">{{ row.project.title|truncatechars:40 }}</div>
             </td>
-
-            <!-- Raw Mean -->
-            <td style="padding: 10px 12px; font-family: monospace;">
-              {% if row.raw_mean %}
-                {{ row.raw_mean|floatformat:4 }}
-              {% else %}
-                —
-              {% endif %}
-            </td>
-
-            <!-- Normalized Mean -->
-            <td style="padding: 10px 12px; font-family: monospace; font-weight: 600; color: var(--accent, #0284c7);">
-              {% if row.normalized_mean %}
-                {{ row.normalized_mean|floatformat:4 }}
-              {% else %}
-                —
-              {% endif %}
-            </td>
-
-            <!-- Raw Rank -->
-            <td style="padding: 10px 12px; color: var(--text-secondary, #64748b);">
-              {% if row.raw_rank %}
-                #{{ row.raw_rank }}
-              {% else %}
-                —
-              {% endif %}
-            </td>
-
-            <!-- Rank Change -->
-            <td style="padding: 10px 12px;">
+            <td class="num mono">{% if row.raw_mean %}{{ row.raw_mean|floatformat:4 }}{% else %}&mdash;{% endif %}</td>
+            <td class="num mono"><strong>{% if row.normalized_mean %}{{ row.normalized_mean|floatformat:4 }}{% else %}&mdash;{% endif %}</strong></td>
+            <td class="num muted">{% if row.raw_rank %}#{{ row.raw_rank }}{% else %}&mdash;{% endif %}</td>
+            <td class="num">
               {% if row.rank_change is not None %}
                 {% if row.rank_change > 0 %}
-                  <span style="color: #16a34a; font-weight: 600;" title="Gained {{ row.rank_change }} positions">
-                    +{{ row.rank_change }} ↑
-                  </span>
+                  <span class="delta-up" title="Moved up {{ row.rank_change }}">+{{ row.rank_change }}</span>
                 {% elif row.rank_change < 0 %}
-                  <span style="color: #dc2626; font-weight: 600;" title="Dropped {{ row.rank_change }} positions">
-                    {{ row.rank_change }} ↓
-                  </span>
+                  <span class="delta-down" title="Moved down {{ row.rank_change }}">{{ row.rank_change }}</span>
                 {% else %}
-                  <span style="color: var(--text-secondary, #64748b);">
-                    =
-                  </span>
+                  <span class="muted">=</span>
                 {% endif %}
               {% else %}
-                —
+                &mdash;
               {% endif %}
             </td>
-
-            <!-- Review Count -->
-            <td style="padding: 10px 12px; text-align: center;">
-              {{ row.review_count }}
-            </td>
-
-            <!-- Flags -->
-            <td style="padding: 10px 12px;">
-              <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+            <td class="num">{{ row.review_count }}</td>
+            <td>
+              <div class="tag-list">
                 {% for f in row.flags %}
                   {% if f.type == 'thin_batch' %}
-                    <span style="font-size: 0.75rem; padding: 2px 6px; background: #fef3c7; color: #92400e; border-radius: 4px;" title="Thin batch: {{ f.review_count }}/{{ f.target_k }} reviews">
-                      thin
-                    </span>
+                    <span class="badge badge-warn" title="{{ f.review_count }}/{{ f.target_k }} reviews">{{ f.display_label }}</span>
                   {% elif f.type == 'constant_judge' %}
-                    <span style="font-size: 0.75rem; padding: 2px 6px; background: #fee2e2; color: #991b1b; border-radius: 4px;" title="Reviewed by constant judge: {{ f.judge_external_id }}">
-                      constant-judge
-                    </span>
+                    <span class="badge badge-danger" title="Reviewed by {{ f.judge_external_id }}">{{ f.display_label }}</span>
                   {% elif f.type == 'duplicate' %}
-                    <span style="font-size: 0.75rem; padding: 2px 6px; background: #fee2e2; color: #991b1b; border-radius: 4px;" title="Duplicate of {{ f.duplicate_of }}">
-                      duplicate
-                    </span>
+                    <span class="badge badge-danger" title="Duplicate of {{ f.duplicate_of }}">{{ f.display_label }}</span>
                   {% else %}
-                    <span style="font-size: 0.75rem; padding: 2px 6px; background: var(--bg-subtle, #f1f5f9); color: var(--text-secondary, #64748b); border-radius: 4px;">
-                      {{ f.type }}
-                    </span>
+                    <span class="badge badge-neutral">{{ f.display_label }}</span>
                   {% endif %}
                 {% endfor %}
               </div>
@@ -335,6 +240,5 @@
       </tbody>
     </table>
   </div>
-
-</div>
+</section>
 {% endblock %}

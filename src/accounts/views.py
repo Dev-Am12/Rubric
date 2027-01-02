@@ -3,11 +3,12 @@ Account views: register, login, logout.
 """
 
 from django.conf import settings
-from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseNotAllowed, HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods
 
+from rubric.demo_mode import is_demo_mode
 from services import accounts as accounts_service
 
 
@@ -146,3 +147,86 @@ def logout_view(request):
     response = HttpResponseRedirect("/login")
     response.delete_cookie("session", samesite="Lax")
     return response
+
+
+def demo_login_view(request, role):
+    """Start a normal session for a demo persona (/demo/login/<role>).
+
+    Returns 404 outside demo mode (or when rubric-demo is not active).
+    Enforces POST, CSRF protection, and per-IP rate limiting.
+    """
+    if not is_demo_mode():
+        raise Http404("Demo mode is disabled.")
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    allowed, err_msg = accounts_service.check_auth_rate_limit(request, action="demo_login")
+    if not allowed:
+        if request.headers.get("Accept") == "application/json":
+            return JsonResponse({"error": err_msg}, status=429)
+        return HttpResponse(err_msg, status=429, content_type="text/plain; charset=utf-8")
+
+    try:
+        _, raw_token, redirect_url = accounts_service.login_as_demo(role)
+    except LookupError as exc:
+        raise Http404(str(exc))
+
+    response = HttpResponseRedirect(redirect_url)
+    response.set_cookie(
+        "session",
+        raw_token,
+        httponly=True,
+        samesite="Lax",
+        secure=_get_cookie_secure(),
+    )
+    return response
+
+
+@require_http_methods(["GET", "POST"])
+def password_reset_confirm_view(request, token):
+    """Consume a one-time, 24-hour password reset link (/accounts/reset/<token>)."""
+    reset_obj = accounts_service.get_password_reset_token(token)
+    if reset_obj is None:
+        return render(request, "accounts/password_reset.html", {
+            "error_title": "Invalid Reset Link",
+            "error_message": "This password reset link is invalid.",
+        }, status=404)
+
+    if reset_obj.is_used():
+        return render(request, "accounts/password_reset.html", {
+            "error_title": "Reset Link Already Used",
+            "error_message": "This password reset link has already been used.",
+        }, status=400)
+
+    if reset_obj.is_expired():
+        return render(request, "accounts/password_reset.html", {
+            "error_title": "Reset Link Expired",
+            "error_message": "This password reset link has expired (24-hour limit).",
+        }, status=400)
+
+    if request.method == "POST":
+        new_password = request.POST.get("new_password", "")
+        confirm_password = request.POST.get("confirm_password", "")
+        if new_password != confirm_password:
+            return render(request, "accounts/password_reset.html", {
+                "token": token,
+                "email": reset_obj.user.email,
+                "form_error": "Passwords do not match.",
+            }, status=400)
+        try:
+            accounts_service.use_password_reset_token(token, new_password)
+        except ValueError as exc:
+            return render(request, "accounts/password_reset.html", {
+                "token": token,
+                "email": reset_obj.user.email,
+                "form_error": str(exc),
+            }, status=400)
+
+        response = HttpResponseRedirect("/login?reset=1")
+        response.delete_cookie("session", samesite="Lax")
+        return response
+
+    return render(request, "accounts/password_reset.html", {
+        "token": token,
+        "email": reset_obj.user.email,
+    })

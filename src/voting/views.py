@@ -11,6 +11,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from accounts.actors import PermissionDenied
 from voting import models
+from services import accounts as accounts_service
 from services import voting as voting_services
 
 
@@ -19,9 +20,8 @@ def _json_requested(request):
 
 
 def _request_identity(request):
-    # REMOTE_ADDR is intentional: X-Forwarded-For is client-controlled unless a trusted proxy is configured.
     return {
-        'ip': request.META.get('REMOTE_ADDR', ''),
+        'ip': accounts_service.get_client_ip(request),
         'user_agent': request.META.get('HTTP_USER_AGENT', ''),
     }
 
